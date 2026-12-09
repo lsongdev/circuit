@@ -23,7 +23,7 @@ import { CirSim } from "../core/CirSim";
 import { ElementFactory } from "../elements/ElementFactory";
 import { SimulationManager } from "../core/SimulationManager";
 import { ScopeManager } from "../scope/ScopeManager";
-import { Menus } from "../ui/Menus";
+import { Menus } from "../ui/layout/Menus";
 import { CircuitElm } from "../elements/CircuitElm";
 import { StringTokenizer } from "../utils/StringTokenizer";
 import { CircuitXMLDeserializer } from "./CircuitXMLDeserializer";

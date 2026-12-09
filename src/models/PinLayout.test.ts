@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll, beforeEach } from "vitest";
 import { CircuitElm } from "../elements/CircuitElm";
-import { ChipElm } from "../elements/ChipElm";
-import { CounterElm } from "../elements/CounterElm";
+import { ChipElm } from "../elements/base/ChipElm";
+import { CounterElm } from "../elements/digital/CounterElm";
 import { PinLayoutModel } from "./PinLayoutModel";
 import { HookRegistry } from "../core/HookRegistry";
 

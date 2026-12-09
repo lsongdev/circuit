@@ -33,7 +33,7 @@ import { ScopeFFT } from "./ScopeFFT";
 import { ScopeOverlays } from "./ScopeOverlays";
 import { ScopeTrigger } from "./ScopeTrigger";
 import type { ScopePropertiesDialog } from "./ScopePropertiesDialog";
-import { ScrollValuePopup } from "../ui/ScrollValuePopup";
+import { ScrollValuePopup } from "../ui/components/ScrollValuePopup";
 import { Locale } from "../ui/Locale";
 import { HookRegistry } from "../core/HookRegistry";
 import {

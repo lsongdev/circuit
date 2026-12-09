@@ -14,7 +14,7 @@ file instead of a table in the code:
 
 Rules:
 
-- Key is `search:` plus the element class name (`src/elements/<Class>Elm.ts`, the same
+- Key is `search:` plus the element class name (`src/elements/**/<Class>Elm.ts`, the same
   name the Draw menu registers in `UIManager.mainMenuItemNames`).
 - Value is a space-separated list of extra search terms.
 - Only add a term that appears in no other indexed text. The search already

@@ -12,8 +12,8 @@
 // in SPECIAL_CTORS below.  Everything else gets `new FooElm(0, 0)`.
 
 import { readdirSync, readFileSync, writeFileSync, existsSync } from "fs";
-import { join, dirname, resolve, basename } from "path";
-import { fileURLToPath } from "url";
+import { join, dirname, resolve, basename, relative, sep } from "path";
+import { fileURLToPath, pathToFileURL } from "url";
 import { makeHeadlessApp } from "./headlessApp";
 import { ElementFactory } from "../src/elements/ElementFactory";
 
@@ -97,9 +97,9 @@ visit("main");
 // loaded at startup
 const hasSideEffects = (file: string) => /^(?!export\b|import\b)[A-Za-z_][\w.]*\s*=[^=]/m.test(source(file));
 
-const elmFiles = readdirSync(elements)
-    .filter(f => f.endsWith("Elm.ts") && !f.startsWith("Circuit"))
-    .map(f => f.replace(/\.ts$/, ""))
+const elmFiles = [...modules.entries()]
+    .filter(([name, file]) => file.startsWith(elements + sep) && name.endsWith("Elm") && name !== "CircuitElm")
+    .map(([name]) => name)
     .filter(name => !SKIP.has(name) && !(name in FACTORY_ONLY))
     .sort();
 
@@ -118,7 +118,7 @@ const app = makeHeadlessApp();
 // they're built again below.)
 const classes = new Map<string, any>();
 for (const name of allNames)
-    classes.set(name, (await import("../src/elements/" + fileOf(name)))[name]);
+    classes.set(name, (await import(pathToFileURL(modules.get(fileOf(name))!).href))[name]);
 for (const [name, cls] of classes)
     ElementFactory.registerClass(name, cls);
 for (const name of elmFiles)
@@ -150,8 +150,9 @@ const deps = (name: string) => {
     return lazyNames.filter(n => n !== name && (src.includes(n) || xmlTag(n)?.test(src)));
 };
 
-const importLine = (name: string) => `import { ${name} } from "./${fileOf(name)}";`;
-const loader = (name: string) => `async () => (await import("./${fileOf(name)}")).${name} as any`;
+const modulePath = (name: string) => "./" + relative(elements, modules.get(fileOf(name))!).split(sep).join("/").replace(/\.ts$/, "");
+const importLine = (name: string) => `import { ${name} } from "${modulePath(name)}";`;
+const loader = (name: string) => `async () => (await import("${modulePath(name)}")).${name} as any`;
 
 const factoryLines = coreNames
     .map(name => `    ElementFactory.registerClass("${name}", ${name} as any);`)

@@ -17,8 +17,8 @@
     along with CircuitJS1.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { Checkbox } from "../ui/Checkbox";
-import { Choice } from "../ui/Choice";
+import { Checkbox } from "../ui/components/Checkbox";
+import { Choice } from "../ui/components/Choice";
 
 export class EditInfo {
     name: string = "";

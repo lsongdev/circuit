@@ -17,7 +17,7 @@
     along with CircuitJS1.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { ExtListEntry } from "../ui/ExtListEntry";
+import { ExtListEntry } from "../ui/components/ExtListEntry";
 import { CustomLogicModel } from "./CustomLogicModel";
 import { DiodeModel } from "./DiodeModel";
 import { RelayModel } from "./RelayModel";

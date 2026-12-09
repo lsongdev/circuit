@@ -23,7 +23,7 @@
 // or https://github.com/sharpie7/circuitjs1/blob/master/INTERNALS.md
 
 import { ModelRegistry } from "../models/ModelRegistry";
-import { Menus } from "../ui/Menus";
+import { Menus } from "../ui/layout/Menus";
 import { MouseManager } from "../editor/MouseManager";
 import { ElementFactory, type LazyElementClass } from "../elements/ElementFactory";
 import { StringTokenizer } from "../utils/StringTokenizer";
@@ -32,7 +32,7 @@ import { Locale } from "../ui/Locale";
 import { CircuitXMLSerializer as CircuitXMLSerializer } from "../formats/CircuitXMLSerializer";
 import { CircuitElm } from "../elements/CircuitElm";
 import { ScopeManager } from "../scope/ScopeManager";
-import { ExportAsLocalFileDialog } from "../ui/ExportAsLocalFileDialog";
+import { ExportAsLocalFileDialog } from "../ui/dialogs/ExportAsLocalFileDialog";
 import { HookRegistry } from "./HookRegistry";
 import { UndoManager } from "../editor/UndoManager";
 
@@ -77,7 +77,7 @@ export interface StartupModules {
     SimulationManager: typeof import("./SimulationManager").SimulationManager;
     UIManager: typeof import("../ui/UIManager").UIManager;
     ImageExporter: typeof import("../formats/ImageExporter").ImageExporter;
-    CommandManager: typeof import("../ui/CommandManager").CommandManager;
+    CommandManager: typeof import("../ui/commands/CommandManager").CommandManager;
     CircuitLoader: typeof import("../formats/CircuitLoader").CircuitLoader;
     registerElements: () => void;
     registerLastElements: () => void;

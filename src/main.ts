@@ -13,19 +13,19 @@ import { Locale } from "./ui/Locale";
 import * as LZString from "lz-string";
 import "./graphics/canvas2svg.js";
 import { ImageExporter } from "./formats/ImageExporter";
-import { CommandManager } from "./ui/CommandManager";
+import { CommandManager } from "./ui/commands/CommandManager";
 import { registerElements, registerLastElements } from "./elements/registerElements";
 // these only install themselves into window or HookRegistry
 import "./editor/Adjustable";
-import "./ui/AboutBox";
-import "./ui/SliderDialog";
+import "./ui/dialogs/AboutBox";
+import "./ui/dialogs/SliderDialog";
 import "./scope/ScopePropertiesDialog";
-import "./ui/ShortcutsDialog";
-import "./ui/ModelManagerDialog";
-import "./ui/ExportAsUrlDialog";
-import "./ui/ExportAsImageDialog";
+import "./ui/dialogs/ShortcutsDialog";
+import "./ui/dialogs/ModelManagerDialog";
+import "./ui/dialogs/ExportAsUrlDialog";
+import "./ui/dialogs/ExportAsImageDialog";
 import "./scope/ScopeExportImageDialog";
-import "./ui/ImportFromDropboxDialog";
+import "./ui/dialogs/ImportFromDropboxDialog";
 
 // used via the global (window.LZString) by CirSim.decompress() and ExportAsUrlDialog
 (window as any).LZString = LZString;

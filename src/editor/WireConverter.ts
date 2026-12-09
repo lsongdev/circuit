@@ -19,8 +19,8 @@
 
 import { CirSim } from "../core/CirSim";
 import { CircuitElm } from "../elements/CircuitElm";
-import { WireElm } from "../elements/WireElm";
-import { RoutedWireElm } from "../elements/RoutedWireElm";
+import { WireElm } from "../elements/wiring/WireElm";
+import { RoutedWireElm } from "../elements/wiring/RoutedWireElm";
 import { Point } from "../graphics/Point";
 import { parseIntStrict } from "../utils/NumberParse";
 

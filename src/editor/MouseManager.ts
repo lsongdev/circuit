@@ -27,7 +27,7 @@ import { Scope } from "../scope/Scope";
 import { Graphics } from "../graphics/Graphics";
 import { Rectangle } from "../graphics/Rectangle";
 import { Locale } from "../ui/Locale";
-import { ScrollValuePopup } from "../ui/ScrollValuePopup";
+import { ScrollValuePopup } from "../ui/components/ScrollValuePopup";
 
 // mode constants
 export class MouseManager {

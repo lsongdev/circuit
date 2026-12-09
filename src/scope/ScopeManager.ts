@@ -18,14 +18,14 @@
 */
 
 import { Scope } from "./Scope";
-import type { ScopeElm } from "../elements/ScopeElm";
+import type { ScopeElm } from "../elements/measurements/ScopeElm";
 import { ScopePopupMenu } from "./ScopePopupMenu";
 import { CircuitElm } from "../elements/CircuitElm";
 import { CirSim } from "../core/CirSim";
 import { Graphics } from "../graphics/Graphics";
 import { Rectangle } from "../graphics/Rectangle";
 import { Locale } from "../ui/Locale";
-import { Menu } from "../ui/Menus";
+import { Menu } from "../ui/layout/Menus";
 
 export class ScopeManager {
 

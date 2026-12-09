@@ -18,15 +18,15 @@
 */
 
 import { ModelRegistry } from "../models/ModelRegistry";
-import { ChipElm } from "../elements/ChipElm";
+import { ChipElm } from "../elements/base/ChipElm";
 import { CircuitElm } from "../elements/CircuitElm";
 import { CircuitXMLSerializer } from "../formats/CircuitXMLSerializer";
 import { SubcircuitModel } from "../models/SubcircuitModel";
-import { ExtListEntry } from "../ui/ExtListEntry";
+import { ExtListEntry } from "../ui/components/ExtListEntry";
 import { HookRegistry } from "../core/HookRegistry";
-import { LabeledNodeElm } from "../elements/LabeledNodeElm";
+import { LabeledNodeElm } from "../elements/wiring/LabeledNodeElm";
 import { SimulationManager } from "../core/SimulationManager";
-import { SwitchElm } from "../elements/SwitchElm";
+import { SwitchElm } from "../elements/switches/SwitchElm";
 
 function getCircuitAsComposite(sim: SimulationManager): SubcircuitModel | null {
     const elmDoc = document.implementation.createDocument(null, "elms");

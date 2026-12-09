@@ -17,7 +17,7 @@
     along with CircuitJS1.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { Dialog } from "../ui/Dialog";
+import { Dialog } from "../ui/components/Dialog";
 import { Locale } from "../ui/Locale";
 
 // asks for image format (PNG/SVG) and background options, then exports a scope

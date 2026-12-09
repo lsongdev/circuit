@@ -21,7 +21,7 @@ function elementLabels(): Map<string, string> {
     // Resistor", "ResistorElm", ...]). Read from source so the test cannot
     // drift from the menu.
     const project = new Project();
-    const source = project.addSourceFileAtPath(path.join(here, "Menus.ts"));
+    const source = project.addSourceFileAtPath(path.join(here, "layout", "Menus.ts"));
     const labels = new Map<string, string>();
     for (const call of source.getDescendantsOfKind(SyntaxKind.CallExpression)) {
         if (!call.getExpression().getText().endsWith("makeClassCheckItems"))

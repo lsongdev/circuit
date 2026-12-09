@@ -17,8 +17,8 @@
     along with CircuitJS1.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { SubcircuitChipElm } from "../elements/SubcircuitChipElm";
-import { ChipElm, Pin } from "../elements/ChipElm";
+import { SubcircuitChipElm } from "../elements/subcircuits/SubcircuitChipElm";
+import { ChipElm, Pin } from "../elements/base/ChipElm";
 import { Graphics } from "../graphics/Graphics";
 import { Locale } from "../ui/Locale";
 import { CirSim } from "../core/CirSim";

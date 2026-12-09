@@ -32,9 +32,9 @@
 import { CirSim } from "./CirSim";
 import { CircuitElm } from "../elements/CircuitElm";
 import { SimulationManager } from "./SimulationManager";
-import { SwitchElm } from "../elements/SwitchElm";
+import { SwitchElm } from "../elements/switches/SwitchElm";
 import { Locale } from "../ui/Locale";
-import { ExportAsLocalFileDialog } from "../ui/ExportAsLocalFileDialog";
+import { ExportAsLocalFileDialog } from "../ui/dialogs/ExportAsLocalFileDialog";
 
 interface ScopeDataRef {
     si: number; pi: number; en: number; value: number; units: number; speed: number;

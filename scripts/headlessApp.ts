@@ -36,6 +36,14 @@ export function makeHeadlessApp(): any {
         random: { nextDouble: () => Math.random() }, setSimRunning: () => {},
     };
     // the stub, but with the XML documents that models and XML circuits need
+    // Browser-only drawing code can run while constructing an element in Node.
+    const g = globalThis as any;
+    g.window ??= g;
+    g.addEventListener ??= () => {};
+    g.removeEventListener ??= () => {};
+    g.getComputedStyle ??= () => ({ getPropertyValue: () => "" });
+    g.requestAnimationFrame ??= () => 0;
+    g.cancelAnimationFrame ??= () => {};
     installMiniDom();
     (globalThis as any).document = new Proxy(stub, {
         get: (t, k) => k === "implementation" ? miniImplementation : t[k],

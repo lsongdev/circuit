@@ -17,10 +17,10 @@
     along with CircuitJS1.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { Dialog } from "../ui/Dialog";
+import { Dialog } from "../ui/components/Dialog";
 import { CirSim } from "../core/CirSim";
 import { Scope } from "./Scope";
-import { EditDialog } from "../ui/EditDialog";
+import { EditDialog } from "../ui/dialogs/EditDialog";
 import { CircuitElm } from "../elements/CircuitElm";
 import { Locale } from "../ui/Locale";
 import { ScopeTrigger } from "./ScopeTrigger";

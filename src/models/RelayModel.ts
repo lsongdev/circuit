@@ -19,7 +19,7 @@
 
 import type { Editable } from "../editor/Editable";
 import { EditInfo } from "../editor/EditInfo";
-import { Choice } from "../ui/Choice";
+import { Choice } from "../ui/components/Choice";
 import { Locale } from "../ui/Locale";
 import { CircuitXMLSerializer } from "../formats/CircuitXMLSerializer";
 import { CircuitXMLDeserializer } from "../formats/CircuitXMLDeserializer";

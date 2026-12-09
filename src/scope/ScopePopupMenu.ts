@@ -18,7 +18,7 @@
 */
 
 import { CirSim } from "../core/CirSim";
-import { CheckItem, MenuItem } from "../ui/Menus";
+import { CheckItem, MenuItem } from "../ui/layout/Menus";
 import { Locale } from "../ui/Locale";
 
 export class ScopePopupMenu {
