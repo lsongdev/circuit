@@ -318,6 +318,7 @@ export class UIManager {
     static readonly COLLAPSE_SIDEBAR_WIDTH = 64;
     sidebarResizer: HTMLElement | null = null;
     lastResizeTime: number = 0;
+    private lastAutoFitTransform: number[] | null = null;
 
     // For tracking shift double-tap to focus the search field (see onKeyDown/onKeyUp).
     // A Shift press only counts as a tap if Shift was pressed and released on its own, not
@@ -738,6 +739,10 @@ export class UIManager {
         width  = Math.max(width,  0);
         height = Math.max(height, 0);
 
+        const sizeChanged = width !== this.canvasWidth || height !== this.canvasHeight;
+        const transform = this.app.transform;
+        const wasAutoFitted = this.lastAutoFitTransform?.every((value, index) => value === transform[index]);
+
         if (this.cv) {
             this.cv.style.width  = width  + 'px';
             this.cv.style.height = height + 'px';
@@ -757,8 +762,11 @@ export class UIManager {
             this.subcircuitBar.updatePosition(0, barTop, width);
         }
 
-        // center circuit if we have no transform, or if a resize happened in the last second
-        if (this.app.transform[0] === 0 || (Date.now() - this.lastResizeTime < 1000))
+        // The canvas size can become current before (or without) a resize event on mobile.
+        // Refit the automatic view from the actual dimensions without overriding a
+        // manually changed transform on this fallback path.
+        if (transform[0] === 0 || (sizeChanged && wasAutoFitted) ||
+                (Date.now() - this.lastResizeTime < 1000))
             this.centerCircuit();
     }
 
@@ -803,6 +811,7 @@ export class UIManager {
             this.app.transform[4] = (this.app.circuitArea.width - bounds.width * scale) / 2 - bounds.x * scale;
             this.app.transform[5] = barHeight + (cheight - bounds.height * scale) / 2 - bounds.y * scale;
         }
+        this.lastAutoFitTransform = this.app.transform.slice();
     }
 
     getCircuitBounds(): Rectangle | null {
