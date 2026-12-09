@@ -1,11 +1,11 @@
 /// <reference types="node" />
-// Makes the copies of circuits in auto-tests/src/ that create-tests.ts makes tests of in
+// Makes the copies of circuits in tests/regression/src/ that create-tests.ts makes tests of in
 // place of the circuits themselves: with scopes added, and switch clicks to make while the
-// test is recorded.  What to add is in auto-tests/src/specs.txt, one circuit per line:
+// test is recorded.  What to add is in tests/regression/src/specs.txt, one circuit per line:
 //
 //   circuits/nandff.txt  scopes=10+11,12  speed=16  clicks=8@1e-3,9@2.5e-3
 //
-// The name is the test's: circuits/ for public/circuits, tests/ for tests.  scopes= is a
+// The name is the test's: circuits/ for public/circuits, tests/ for tests/fixtures.  scopes= is a
 // comma-separated list of scopes, each a +-separated list of the element numbers to plot in
 // it (an element's voltage, or V(ce) for a transistor; en:i for its current, en:p its power).  speed= is
 // the scopes' speed (time steps per pixel; the circuit's own, if it adds none).

@@ -1,7 +1,11 @@
 #!/bin/sh
+set -eu
 cd "$(dirname "$0")"
 echo "Checking against the retained translation catalog"
-for i in csx da de es fi fr it ja kr nb pl pt ru zh zh-tw
+for catalog in ../../public/locale/locale_*.txt
 do
-  python3 findmissing.py ../../public/locale/locale_$i.txt > missing_$i.txt
+  lang=${catalog##*/locale_}
+  lang=${lang%.txt}
+  [ "$lang" = en ] && continue
+  python3 findmissing.py "$catalog" > "missing_$lang.txt"
 done

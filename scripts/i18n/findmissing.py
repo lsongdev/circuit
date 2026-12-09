@@ -1,14 +1,14 @@
-import os
+from pathlib import Path
 import re
 import sys
 
 missing = {}
 
-with open("all_strings.txt") as stream:
+with open(Path(__file__).with_name("all_strings.txt"), encoding="utf-8") as stream:
   for line in stream.read().splitlines():
     missing[line[1:-1]] = True
 
-with open(sys.argv[1], 'r') as stream:
+with open(sys.argv[1], encoding="utf-8") as stream:
   text = stream.read().splitlines()
 
 for line in text:

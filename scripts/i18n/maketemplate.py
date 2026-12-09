@@ -1,6 +1,6 @@
-import sys
+from pathlib import Path
 
-with open("all_strings.txt") as stream:
+with open(Path(__file__).with_name("all_strings.txt"), encoding="utf-8") as stream:
   data = stream.read()
 
 input = data.splitlines()

@@ -5,8 +5,7 @@
 // Run one with ?test=<file> or a list of them with ?testlist=<file> (one file name per
 // line, relative to the list; "include <list>" for all of another list's, as
 // auto-tests/tests.txt does gen/tests.txt).  Files are found relative to ?testbase=, by default
-// auto-tests/ in the dev server and `vite preview` (see vite.config.ts), otherwise
-// http://127.0.0.1:5001/auto-tests/ (test-interface/test_server.py).
+// auto-tests/ in the dev server and `vite preview` (see vite.config.ts), and in preview builds via ?testbase=.
 //
 // With ?testui=1, the panel gets Start/Stop/Cancel Test buttons for
 // recording a test: Start resets the circuit and starts recording switch toggles, Stop
@@ -85,8 +84,7 @@ export class TestManager {
     samples: number[][] | null = null;
     sampleEvery = 1;
     headless = false;
-    base = import.meta.env.DEV ? new URL("auto-tests/", window.location.href).href
-                               : "http://127.0.0.1:5001/auto-tests/";
+    base = new URL("auto-tests/", window.location.href).href;
 
     // test list mode
     testList: string[] | null = null;

@@ -2,7 +2,7 @@
 // What run-tests.ts and create-tests.ts share: serving the app and auto-tests, and
 // running a list of tests in it in Chrome
 
-import { execFileSync } from "child_process";
+import { readdirSync } from "node:fs";
 import { chromium, type Browser, type Page } from "playwright";
 import { createServer, preview } from "vite";
 import { dirname, join, resolve } from "path";
@@ -64,16 +64,12 @@ export async function runTestList(page: Page, base: string, list: string, steps:
     await page.waitForFunction(() => (window as any).__testsDone === true, null, { timeout: 0, polling: 500 });
 }
 
-// the circuits marked good in the comparator, whose links look like
-// http://host:5001/circuits/x.txt or http://host:5001/tests/x.txt
-export function goodCircuits(): string[] {
-    const db = resolve(tsRoot, "test-interface/test_results.db");
-    const out = execFileSync("sqlite3", ["-list", "-noheader", db, "select link from results where verdict = 'good' order by link"],
-                             { encoding: "utf8" });
-    return out.split("\n").filter(l => l).map(link => {
-        const m = link.match(/\/(circuits|tests)\/([^/]+)$/);
-        if (!m)
-            throw new Error("unexpected link " + link);
-        return m[1] === "circuits" ? join(tsRoot, "public/circuits", m[2]) : resolve(tsRoot, "tests/fixtures", m[2]);
-    });
+// Enumerate checked-in circuit inputs; no historical comparator database is needed.
+// The generator handles circuits without scopes and honors its exclusion list.
+export function circuitFiles(): string[] {
+    return ["public/circuits", "tests/fixtures"].flatMap(dir =>
+        readdirSync(resolve(tsRoot, dir), { withFileTypes: true })
+            .filter(entry => entry.isFile() && /\.txt$/i.test(entry.name) && !/readme/i.test(entry.name))
+            .map(entry => resolve(tsRoot, dir, entry.name))
+            .sort());
 }

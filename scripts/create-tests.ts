@@ -6,14 +6,14 @@
 //
 //   npx tsx scripts/create-tests.ts [options] [circuit files...]
 //
-// With no circuit files, it uses those marked good in test-interface/test_results.db
-// (the side-by-side comparator).  The tests go in auto-tests/gen/: circuits/ for the
+// With no circuit files, it scans public/circuits and tests/fixtures.
+// The tests go in tests/regression/gen/: circuits/ for the
 // example circuits, tests/ for tests, and gen/tests.txt lists them all, for
 //
 //   npx tsx scripts/run-tests.ts --list=gen/tests.txt
 //
 // A circuit with no scopes gets no test, nor does one that does nothing without switches
-// being clicked.  For those, put a copy in auto-tests/src/circuits/ or src/tests/ (by the
+// being clicked.  For those, put a copy in tests/regression/src/circuits/ or src/tests/ (by the
 // test's name) with scopes added, and any switch clicks to make as <switchevent t="..."
 // en="..."/> tags (XML format only; en is the element's number); that copy is used instead.
 // The clicks are recorded into the test as if made by hand.
@@ -30,7 +30,7 @@
 
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "fs";
 import { basename, join, relative, resolve } from "path";
-import { appUrl, autoTestsDir, goodCircuits, launchBrowser, newPage, runTestList, startServer, tsRoot } from "./testBrowser";
+import { appUrl, autoTestsDir, circuitFiles, launchBrowser, newPage, runTestList, startServer, tsRoot } from "./testBrowser";
 
 const args = process.argv.slice(2);
 const opt = (name: string) => args.find(a => a.startsWith(`--${name}=`))?.split("=")[1];
@@ -66,7 +66,7 @@ async function main(): Promise<number> {
     const files = args.filter(a => !a.startsWith("--"));
     // the copies in src/ stand in for the circuits they're of
     const srcFor = (f: string) => { const s = join(srcDir, testName(f)); return existsSync(s) ? s : f; };
-    const circuits = [...new Set((files.length > 0 ? files : [...goodCircuits(), ...listTests(srcDir).map(n => join(srcDir, n))])
+    const circuits = [...new Set((files.length > 0 ? files : [...circuitFiles(), ...listTests(srcDir).map(n => join(srcDir, n))])
         .map(srcFor))];
     const server = await startServer(false);
     const browser = await launchBrowser(flag("headed"));

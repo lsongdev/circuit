@@ -75,7 +75,7 @@ replay recorded switch clicks and compare the scopes with what was recorded.
     build-mac/runtests ../../tests/regression/lrc.txt            # files relative to the current directory
 
 `--steps=N` sets the time steps per batch for tests that don't say (200, as
-`ts/scripts/run-tests.ts` uses), `-v` prints the simulator's console messages, and
+`scripts/run-tests.ts` uses), `-v` prints the simulator's console messages, and
 `TRACE=1` prints the node voltages after each batch.  It exits with status 1 if any test fails.
 
 The app runs them too, drawing included, as `?test=`/`?testlist=` do on the web page:

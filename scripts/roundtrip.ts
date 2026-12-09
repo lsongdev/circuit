@@ -7,7 +7,7 @@
 //
 //   npx tsx scripts/roundtrip.ts [options] [circuit files...]
 //
-// With no circuit files, it checks those marked good in ../test-interface/test_results.db.
+// With no circuit files, it checks public/circuits and tests/fixtures.
 // Options:
 //   --steps=N        time steps to run each for (5000)
 //   --max-seconds=N  time to spend running each at most (20)
@@ -18,7 +18,7 @@
 
 import { existsSync, readFileSync } from "fs";
 import { relative } from "path";
-import { appUrl, goodCircuits, launchBrowser, newPage, startServer, tsRoot } from "./testBrowser";
+import { appUrl, circuitFiles, launchBrowser, newPage, startServer, tsRoot } from "./testBrowser";
 
 const args = process.argv.slice(2);
 const opt = (name: string) => args.find(a => a.startsWith(`--${name}=`))?.split("=")[1];
@@ -29,7 +29,7 @@ const spf = parseInt(opt("spf") ?? "200");
 
 async function main(): Promise<number> {
     const files = args.filter(a => !a.startsWith("--"));
-    const circuits = files.length > 0 ? files : goodCircuits();
+    const circuits = files.length > 0 ? files : circuitFiles();
     const server = await startServer(false);
     const browser = await launchBrowser(flag("headed"));
     let page = await newPage(browser);

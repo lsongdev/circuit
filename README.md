@@ -18,6 +18,18 @@ For a hosted version of the application see:
 
 Thanks to: Edward Calver for 15 new components and other improvements; Rodrigo Hausen for file import/export and many other UI improvements; J. Mike Rollins for the Zener diode code; Julius Schmidt for the spark gap code and some examples; Dustin Soodak for help with the user interface improvements; Jacob Calvert for the T Flip Flop; Ben Hayden for scope spectrum; Thomas Reitinger, Krystian Sławiński, Usevalad Khatkevich, Lucio Sciamanna, Mauro Hemerly Gazzani, J. Miguel Silva, and Franck Viard for translations; Andre Adrian for improved emitter coupled oscillator; Felthry for many examples; Colin Howell for code improvements. LZString (c) 2013 pieroxy.
 
+## Repository layout
+
+| Directory | Purpose |
+| --- | --- |
+| `src/` | TypeScript simulator and colocated unit tests |
+| `public/` | Web runtime assets, circuits and translations |
+| `tests/` | Circuit fixtures, regression tests and browser UI tests |
+| `scripts/` | Development, packaging and translation tools |
+| `docs/` | Architecture and historical reference documentation |
+| `examples/` | Optional integration examples |
+| `platforms/` | Electron and native C++ desktop implementations |
+
 ## Building the web application
 
 The web application is written in TypeScript and built with [Vite](https://vitejs.dev/). You'll need [Node.js](https://nodejs.org/) (which includes npm) — no Java, GWT, or Eclipse required.
@@ -225,7 +237,7 @@ You can also run a test in the app itself: open
 ### Making regression tests
 
 Tests are made by recording what a circuit does now, so check that it's right first.
-`scripts/create-tests.ts` runs each circuit from reset until its scopes are full, saves the
+`scripts/create-tests.ts` defaults to scanning `public/circuits/` and `tests/fixtures/` when no inputs are specified; no external database is required. It runs each circuit from reset until its scopes are full, saves the
 result in `tests/regression/gen/`, then runs the new test to make sure it passes:
 
 ```bash
@@ -272,7 +284,7 @@ The general approach to building an Electron application for a particular platfo
 To build the Electron application:
 * Build the application by running `./scripts/dist-offline.sh` from the repository root. This produces the compiled app in `site/`.
 * Download and unpack a [pre-built Electron binary directory](https://github.com/electron/electron/releases) version 9.3.2 for the target platform.
-* Copy the "app" directory from this repository to the location specified [here](https://electronjs.org/docs/tutorial/application-distribution) in the Electron binary directory structure.
+* Copy the `platforms/electron/` directory (renamed to `app`) from this repository to the location specified [here](https://electronjs.org/docs/tutorial/application-distribution) in the Electron binary directory structure.
 * Copy the "site" directory produced above, containing the compiled CircuitJS1 application, in to the "app" directory of the Electron binary directory structure, renaming it to "war" (`platforms/electron/main.js` loads `war/circuitjs.html`).
 * Run the "Electron" executable file. It should automatically load CircuitJS1.
 
