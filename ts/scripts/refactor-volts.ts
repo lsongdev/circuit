@@ -4,7 +4,7 @@ const project = new Project({
   tsConfigFilePath: './tsconfig.json', // Make sure this points to your tsconfig
 });
 
-const sourceFiles = project.addSourceFilesAtPaths('*.ts*'); // Adjust glob as needed
+const sourceFiles = project.addSourceFilesAtPaths('src/**/*.ts'); // Adjust glob as needed
 
 let changedCount = 0;
 

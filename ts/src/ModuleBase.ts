@@ -12,4 +12,6 @@
 // literal isn't a real file (it produced a mangled path with no separating
 // slash instead of a proper URL). Plain string slicing sidesteps that.
 const url = import.meta.url;
-export const moduleBaseURL = url.substring(0, url.lastIndexOf('/') + 1);
+const moduleDirectory = url.substring(0, url.lastIndexOf('/') + 1);
+// Vite serves public assets from the project root in development.
+export const moduleBaseURL = import.meta.env?.DEV ? new URL('../', moduleDirectory).href : moduleDirectory;

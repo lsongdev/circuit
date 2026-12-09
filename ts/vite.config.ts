@@ -135,7 +135,7 @@ function startupChunk(): CodeSplittingNameFunction {
         found.add(m)
         ctx.getModuleInfo(m)?.importedIds.forEach(visit)
       }
-      const main = path.join(tsRoot, 'main.ts')
+      const main = path.join(tsRoot, 'src/main.ts')
       visit(main)
       found.delete(main)
       startup = found

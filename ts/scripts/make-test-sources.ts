@@ -102,8 +102,8 @@ async function main(): Promise<number> {
         for (const spec of specs) {
             await load(readFileSync(circuitFile(spec.name), "utf8"));
             const r = await page.evaluate(async spec => {
-                const { Scope } = await import("/Scope.ts" as any);
-                const { OutputElm } = await import("/OutputElm.ts" as any);
+                const { Scope } = await import("/src/Scope.ts" as any);
+                const { OutputElm } = await import("/src/OutputElm.ts" as any);
                 const app = (window as any).TestManager.theManager.app;
                 const sm = app.scopeManager;
                 const probes: number[] = [];
