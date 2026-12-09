@@ -198,3 +198,37 @@ test("picking a tool leaves the desktop sidebar alone", async ({ sim, page }) =>
     const width = await page.locator(".verticalPanel").evaluate(el => el.getBoundingClientRect().width);
     expect(width).toBeGreaterThan(100);
 });
+
+test.describe("phone menu commands", () => {
+    test.use({ viewport: { width: 393, height: 695 }, isMobile: true, hasTouch: true });
+
+    test("opening a category keeps Menu open but choosing an example closes it", async ({ sim, page }) => {
+        const menu = page.locator(".gwt-MenuBar-horizontal");
+        const toggle = page.locator("input.toptrigger");
+        await page.locator(".toptriggerlabel").tap();
+        const examples = menu.locator("td.gwt-MenuItem").filter({ hasText: /^Examples/ });
+        await examples.tap();
+        await expect(toggle).toBeChecked();
+        const basics = examples.getByText("Basics", { exact: false }).first();
+        await basics.tap();
+        await expect(toggle).toBeChecked();
+        const lrc = examples.getByText("LRC Circuit", { exact: true }).first();
+        await expect(lrc).toBeVisible();
+
+        // Holding the request proves that the menu closes as soon as the item is chosen.
+        let finishResponse!: () => void;
+        const responseGate = new Promise<void>(resolve => { finishResponse = resolve; });
+        await page.route("**/circuits/lrc.txt", async route => {
+            await responseGate;
+            await route.continue();
+        });
+        try {
+            await lrc.tap();
+            await expect(toggle).not.toBeChecked();
+            await expect(menu.locator("table")).toBeHidden();
+        } finally {
+            finishResponse();
+        }
+        await expect.poll(async () => (await sim.elements()).some(e => e.type === "InductorElm")).toBe(true);
+    });
+});

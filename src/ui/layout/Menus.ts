@@ -225,7 +225,7 @@ export class Menu {
             e.stopPropagation();
             // item has a submenu attached via MenuItem.setSubMenu(); clicks go to its items
             if (li.classList.contains('hasSubmenu')) return;
-            closeAllMenus();
+            this.app.ui.closeTopMenu();
             this.app.commands.menuPerformed(menuName, cmdName);
         });
         this.ul.appendChild(li);
@@ -250,7 +250,7 @@ export class Menu {
         li.addEventListener('touchstart', e => e.stopPropagation(), { passive: true });
         li.addEventListener('click', e => {
             e.stopPropagation();
-            closeAllMenus();
+            this.app.ui.closeTopMenu();
             item.toggle();
         });
         this.ul.appendChild(li);
@@ -269,7 +269,7 @@ export class Menu {
         li.addEventListener('touchstart', e => e.stopPropagation(), { passive: true });
         li.addEventListener('click', e => {
             e.stopPropagation();
-            closeAllMenus();
+            this.app.ui.closeTopMenu();
             item.execute();
         });
         this.ul.appendChild(li);
