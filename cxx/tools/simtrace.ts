@@ -6,25 +6,25 @@
 //        npx tsx tools/simtrace.ts --dump circuit.txt   (print the circuit as saved XML)
 
 import fs from "node:fs";
-import { CircuitElm } from "../../ts/CircuitElm";
-import { CircuitNode } from "../../ts/CircuitNode";
-import { SimulationManager } from "../../ts/SimulationManager";
-import { CirSim } from "../../ts/CirSim";
-import { ElementFactory } from "../../ts/ElementFactory";
-import { CircuitXMLDeserializer } from "../../ts/CircuitXMLDeserializer";
-import { CircuitXMLSerializer } from "../../ts/CircuitXMLSerializer";
-import { Scope } from "../../ts/Scope";
-import { DiodeModel } from "../../ts/DiodeModel";
-import { TransistorModel } from "../../ts/TransistorModel";
-import { MosfetModel } from "../../ts/MosfetModel";
-import { RelayModel } from "../../ts/RelayModel";
-import { CustomLogicModel } from "../../ts/CustomLogicModel";
-import { PinLayoutModel } from "../../ts/PinLayoutModel";
-import { ModelRegistry } from "../../ts/ModelRegistry";
-import { Color } from "../../ts/Color";
-import { CircuitLoader } from "../../ts/CircuitLoader";
-import { HookRegistry } from "../../ts/HookRegistry";
-import { registerElements, registerLastElements } from "../../ts/registerElements";
+import { CircuitElm } from "../../src/CircuitElm";
+import { CircuitNode } from "../../src/CircuitNode";
+import { SimulationManager } from "../../src/SimulationManager";
+import { CirSim } from "../../src/CirSim";
+import { ElementFactory } from "../../src/ElementFactory";
+import { CircuitXMLDeserializer } from "../../src/CircuitXMLDeserializer";
+import { CircuitXMLSerializer } from "../../src/CircuitXMLSerializer";
+import { Scope } from "../../src/Scope";
+import { DiodeModel } from "../../src/DiodeModel";
+import { TransistorModel } from "../../src/TransistorModel";
+import { MosfetModel } from "../../src/MosfetModel";
+import { RelayModel } from "../../src/RelayModel";
+import { CustomLogicModel } from "../../src/CustomLogicModel";
+import { PinLayoutModel } from "../../src/PinLayoutModel";
+import { ModelRegistry } from "../../src/ModelRegistry";
+import { Color } from "../../src/Color";
+import { CircuitLoader } from "../../src/CircuitLoader";
+import { HookRegistry } from "../../src/HookRegistry";
+import { registerElements, registerLastElements } from "../../src/registerElements";
 import { DOMParser, XMLSerializer, DOMImplementation } from "@xmldom/xmldom";
 
 // ---- DOM: real XML parsing via xmldom, inert stubs for UI widgets ----
@@ -201,8 +201,8 @@ const steps = parseInt(argv[3] ?? "1000");
 
 // Adjustable sets window.Adjustable when it loads (CircuitLoader finds it there), so it
 // has to be imported after the fake window exists
-const { Adjustable } = await import("../../ts/Adjustable");
-const { UIManager } = await import("../../ts/UIManager");
+const { Adjustable } = await import("../../src/Adjustable");
+const { UIManager } = await import("../../src/UIManager");
 
 const app = makeApp();
 // routed wires route around the displayed elements (UIManager.theUI.elmList)

@@ -18,23 +18,28 @@ const mimeTypes: Record<string, string> = {
   '.svg': 'image/svg+xml',
 }
 
-// Serves the legacy war/ pages (index.html, e-*.html, and friends) during
-// `npm run dev`, without copying them into ts/. Files that ts/ already has
-// (circuitjs.html, about.html, etc.) are always served from ts/ instead —
+// Serves the legacy web/ pages (index.html, e-*.html, and friends) during
+// `npm run dev`, without copying them into the project root. Files that ts/ already has
+// (circuitjs.html, about.html, etc.) are always served from the project root instead —
 // this only fills in the gaps. A bare "/" is treated as "/index.html", so
 // the dev server's landing page is the same one used in production.
-function serveWarDir(): Plugin {
+function serveLegacyDir(): Plugin {
   const tsRoot = path.dirname(fileURLToPath(import.meta.url))
-  const warDir = path.resolve(tsRoot, '../war')
+  const legacyDir = path.resolve(tsRoot, 'legacy/web')
   return {
-    name: 'serve-war-dir',
+    name: 'serve-legacy-dir',
     configureServer(server) {
       server.middlewares.use((req: IncomingMessage, res: ServerResponse, next: () => void) => {
         if (!req.url || req.method !== 'GET') return next()
+        // Keep old shared circuit URLs working in development.
+        if (req.url.split('?')[0] === '/circuitjs.html') {
+          req.url = req.url.replace('/circuitjs.html', '/index.html')
+          return next()
+        }
         let urlPath = decodeURIComponent(req.url.split('?')[0]!)
         if (urlPath === '/') urlPath = '/index.html'
-        const filePath = path.join(warDir, urlPath)
-        if (!filePath.startsWith(warDir)) return next()
+        const filePath = path.join(legacyDir, urlPath)
+        if (!filePath.startsWith(legacyDir + path.sep)) return next()
         if (fs.existsSync(path.join(tsRoot, urlPath)) || fs.existsSync(path.join(tsRoot, 'public', urlPath))) return next()
         fs.stat(filePath, (err: NodeJS.ErrnoException | null, stat: fs.Stats) => {
           if (err || !stat.isFile()) return next()
@@ -51,8 +56,8 @@ function serveWarDir(): Plugin {
 function serveTestDirs(): Plugin {
   const tsRoot = path.dirname(fileURLToPath(import.meta.url))
   const dirs: Record<string, string> = {
-    '/auto-tests/': path.resolve(tsRoot, '../auto-tests'),
-    '/tests/': path.resolve(tsRoot, '../tests'),
+    '/auto-tests/': path.resolve(tsRoot, 'auto-tests'),
+    '/tests/': path.resolve(tsRoot, 'tests'),
   }
   const middleware = (req: IncomingMessage, res: ServerResponse, next: () => void) => {
     if (!req.url || req.method !== 'GET') return next()
@@ -86,9 +91,9 @@ function serveTestDirs(): Plugin {
 const assetsDir = 'circuitjs'
 
 // After the normal build, copies circuits/, locale/, images/, setuplist.txt,
-// and font/ (the last one nested under ts/public/circuitjs/ already, since
+// and font/ (the last one nested under public/circuitjs/ already, since
 // it's referenced via hardcoded "circuitjs/font/..." hrefs in circuitjs.html
-// and about.html rather than ModuleBase-relative JS code) from ts/public/
+// and about.html rather than ModuleBase-relative JS code) from public/
 // into dist/<assetsDir>/, instead of Vite's default publicDir copy to dist
 // root, so they sit alongside the JS/CSS bundle.
 function copyPublicAssets(): Plugin {
@@ -109,10 +114,13 @@ function copyPublicAssets(): Plugin {
       const pages = ['iframe.html', 'jsinterface.html', 'circuitjs/about.html',
         'customlogic.html', 'customfunction.html', 'customtransformer.html',
         'diodecalc.html', 'subcircuits.html',
-        'doc/subcircuit-pins1.png', 'doc/subcircuit-pins2.png']
+        'doc/subcircuit-pins1.png', 'doc/subcircuit-pins2.png',
+        'manifest.json', 'icon128.png', 'icon512.png', 'icon1024.png']
       for (const page of pages) {
-        fs.cpSync(path.join(tsRoot, page), path.join(tsRoot, 'dist', page))
+        fs.cpSync(path.join(publicDir, page), path.join(tsRoot, 'dist', page))
       }
+      // Preserve the historical URL for shared circuits and the desktop wrapper.
+      fs.copyFileSync(path.join(tsRoot, 'dist/index.html'), path.join(tsRoot, 'dist/circuitjs.html'))
     }
   }
 }
@@ -146,7 +154,7 @@ function startupChunk(): CodeSplittingNameFunction {
 
 export default defineConfig({
   base: './',
-  plugins: [serveWarDir(), serveTestDirs(), copyPublicAssets()],
+  plugins: [serveLegacyDir(), serveTestDirs(), copyPublicAssets()],
   server: {
     port: 5173,
     host: true,
@@ -156,10 +164,10 @@ export default defineConfig({
     assetsDir,
     copyPublicDir: false,
     rolldownOptions: {
-      // circuitjs.html is the only page with app code. The other static
+      // index.html is the only page with app code. The other static
       // pages are copied by copyPublicAssets().
       input: {
-        circuitjs: 'circuitjs.html',
+        index: 'index.html',
       },
       output: {
         // Startup code is all imported statically, so it lands in the main

@@ -14,7 +14,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-TSX = os.path.join(ROOT, "..", "ts", "node_modules", ".bin", "tsx")
+TSX = os.path.join(ROOT, "..", "node_modules", ".bin", "tsx")
 BUILD = os.path.join(ROOT, "build-win" if os.name == "nt" else "build-mac")
 CXX = os.path.join(BUILD, "simtrace")
 

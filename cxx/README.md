@@ -1,6 +1,6 @@
 # CircuitJS1 native port (C++17, Qt later)
 
-A line-for-line port of the TypeScript simulator in `../ts`, aiming at native
+A line-for-line port of the TypeScript simulator in `../src`, aiming at native
 Mac and Windows apps. The simulator core comes first, with no UI dependencies,
 and is checked against the TS version step by step. The Qt UI comes after that.
 
@@ -8,7 +8,7 @@ and is checked against the TS version step by step. The Qt UI comes after that.
 
 - `src/core/`: SimulationManager, CircuitElm, nodes/matrices, XML and text
   loading, ElementFactory, and SimApp (the part of CirSim the simulator needs)
-- `src/elements/`: one file pair per element class, named as in `../ts`
+- `src/elements/`: one file pair per element class, named as in `../src`
 - `tools/simtrace.cpp`, `tools/simtrace.ts`: run a circuit headless and print
   node voltages and element currents after every timestep
 - `tools/compare.py`: runs both tools and diffs the traces
@@ -22,7 +22,7 @@ Qt 6 is found automatically at `~/Qt/6.8.3/macos` (installed with
 `-DCMAKE_PREFIX_PATH=/path/to/Qt`. Without Qt, only the core and tools build.
 
     cmake -S . -B build-mac && cmake --build build-mac -j8
-    open build-mac/CircuitJS1.app --args $PWD/../ts/public/circuits/ceamp.txt
+    open build-mac/CircuitJS1.app --args $PWD/../public/circuits/ceamp.txt
 
 On Windows, install the VS 2022 Build Tools (C++ workload), `pip install cmake ninja aqtinstall`,
 and `aqt install-qt windows desktop 6.8.3 win64_msvc2022_64 -O %USERPROFILE%\Qt`; then
@@ -56,7 +56,7 @@ way clicking them in the app does. `AUDIOOUT=file.wav` saves the first audio out
 after the run.
 
     tools/compare.py --dump --all                 # saved XML, TS vs C++
-    tools/compare.py --dump ../ts/public/circuits/*.txt
+    tools/compare.py --dump ../public/circuits/*.txt
 
 `--dump` loads a circuit and prints it as saved XML. Circuits with unported
 elements are skipped.
@@ -156,7 +156,7 @@ antenna, external voltage, ammeter, ohmmeter, wattmeters, battery, tapped and
 custom transformers, gyrator, DC and 3-phase motors, DPDT and MBB switches, bus
 logic input, instruction display, test point, stop trigger, data recorder and
 data input, box, line, and undocked scopes (ScopeElm).  Every concrete element
-class in `../ts` now has a port.
+class in `../src` now has a port.
 
 375 of the 376 example circuits load fully (jsinterface-phase.txt uses an
 ExtClock element that TS doesn't have either), and all of them give bit-identical
@@ -221,7 +221,7 @@ language choice takes effect after a restart.  Developer mode shows the frame an
 rates and the PerfMonitor's per-frame timings.
 
 Translations: `Locale::LS()` looks strings up in the TS version's string catalogs
-(`../ts/public/locale`, copied into the app's resources), loaded at startup.  The
+(`../public/locale`, copied into the app's resources), loaded at startup.  The
 headless tools load none, so they stay in English.
 
 Switches, logic inputs and the other switch types toggle with their Keyboard Shortcut

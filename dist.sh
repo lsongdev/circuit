@@ -5,11 +5,11 @@ num=$1
 DIR="$(pwd)"
 
 echo "=== Building TypeScript app ==="
-( cd "$DIR/ts" && npm run build )
+( cd "$DIR" && npm run build )
 
 rm -rf site
 mkdir site
-cp -r "$DIR/ts/dist/." site
+cp -r "$DIR/dist/." site
 
 ( cd site
   mv circuitjs "circuitjs$num"
@@ -20,7 +20,7 @@ cp -r "$DIR/ts/dist/." site
   # those up to match the renamed directory. The app's own runtime data
   # fetches (setuplist.txt, circuits/, locale/) don't need this: they're
   # resolved from the actual running script's URL at runtime (see
-  # ts/ModuleBase.ts), so they find the renamed directory automatically.
+  # src/ModuleBase.ts), so they find the renamed directory automatically.
   for f in *.html "circuitjs$num"/*.html; do
     [ -f "$f" ] || continue
     sed -i.bak "s#circuitjs/#circuitjs$num/#g" "$f"
@@ -61,7 +61,7 @@ cp -r "$DIR/ts/dist/." site
 }" -e "/^FILE_LIST_GOES_HERE$/{
     r filelist.$$
     d
-}" "$DIR/ts/service-worker.template.js" | sed "s/VERSION_PLACEHOLDER/$num/" > service-worker.js
+}" "$DIR/service-worker.template.js" | sed "s/VERSION_PLACEHOLDER/$num/" > service-worker.js
   rm -f shelllist.$$ filelist.$$
 
   # circuitjs.html is the versioned entry point too, so it gets the same

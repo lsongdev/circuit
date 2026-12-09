@@ -43,5 +43,6 @@
     "moduleDetection": "force",
     "skipLibCheck": true,
   },
-  "exclude": ["old", "node_modules", "vite.config.ts"]
+  "include": ["src/**/*.ts", "scripts/**/*.ts", "ui-tests/**/*.ts", "playwright.config.ts"],
+  "exclude": ["node_modules", "dist", "site", "legacy", "cxx", "app"]
 }

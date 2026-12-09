@@ -1,4 +1,4 @@
-[The locale files for translation are here](../ts/public/locale).
+[The locale files for translation are here](../public/locale).
 
 To make a new one, create a text file with lines of the form "string"="translation".  See one of the existing locale files for an example.  Use [locale_template.txt](locale_template.txt) as a template, or see [all_strings.txt](all_strings.txt) for the current list of all strings.
 
@@ -14,13 +14,13 @@ file instead of a table in the code:
 
 Rules:
 
-- Key is `search:` plus the element class name (`ts/<Class>Elm.ts`, the same
+- Key is `search:` plus the element class name (`src/<Class>Elm.ts`, the same
   name the Draw menu registers in `UIManager.mainMenuItemNames`).
 - Value is a space-separated list of extra search terms.
 - Only add a term that appears in no other indexed text. The search already
   matches the class name, the English label and the localized label, so
   `"search:CapacitorElm"="cap"` or `"search:CCCSElm"="cccs"` add nothing.
-  `ts/LocaleSearchTerms.test.ts` fails the build if an entry is redundant.
+  `src/LocaleSearchTerms.test.ts` fails the build if an entry is redundant.
 - Entries are optional and additive: they only extend the keywords, they never
   replace the label. A locale without them still searches by label and class
   name.

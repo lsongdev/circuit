@@ -1,7 +1,7 @@
 # CircuitJS1
 
 <p align="center">
-  <img src="war/icon128.png" alt="CircuitJS1 logo" width="128" height="128">
+  <img src="public/icon128.png" alt="CircuitJS1 logo" width="128" height="128">
   <br>
   <em>Electronic Circuit Simulator in the Browser</em>
 </p>
@@ -25,7 +25,6 @@ The web application is written in TypeScript and built with [Vite](https://vitej
 ### Quick start
 
 ```bash
-cd ts
 npm install
 npm run dev
 ```
@@ -35,11 +34,10 @@ This starts a local dev server with live reload at `http://localhost:5173/circui
 ### Building for production
 
 ```bash
-cd ts
 npm run build
 ```
 
-This type-checks the project and produces a production build in `ts/dist/`. To preview the built output locally:
+This type-checks the project and produces a production build in `dist/`. To preview the built output locally:
 
 ```bash
 npm run preview
@@ -55,7 +53,7 @@ Once you have successfully connected your local VS Code to the remote workspace,
 
 4. Open a shell inside the dev container by pressing `Ctrl+Backtick` or pressing `F1` and typing "Create new Terminal".
 5. Make sure you are in the folder `/workspaces/circuitjs1` inside the container (necessary only once per newly created container).
-6. Run `cd ts && npm install`.
+6. Run `npm install`.
 7. Run `npm run dev -- --host` to start the dev server bound to all interfaces (needed for port forwarding to reach it).
 8. Make sure port 5173 is forwarded in the "Ports" tab (next to "Terminal"), then open it in your browser.
 9. Edit any `.ts` file in VS Code and the browser updates automatically via Vite's live reload.
@@ -94,8 +92,8 @@ site/
 Copy everything under `site/` to your web server. Running `./dist.sh` again with a different version number produces an independent deployment with its own file names and cache, so old versions keep working at their own `circuitjsNUM.html` URL alongside a newly deployed one.
 
 * Customize the "iframe.html" file to include any branding you want in the right hand panel of the application.
-* The optional file "shortrelay.php" (found in `war/`, not produced by the build) is a server-side script to act as a relay to a URL shortening service to avoid cross-origin problems with a purely client solution. Copy it alongside `circuitjsNUM.html` if you want the "Create short URL" feature; otherwise it's simply unused. You may want to customize it for your site.
-* If you wish to enable dropbox loading and saving, a dropbox API app-key is needed. This should be added as a script tag in `ts/circuitjs.html` before building. If this is not included the relevant features will be disabled.
+* The optional file "shortrelay.php" (found in `legacy/web/`, not produced by the build) is a server-side script to act as a relay to a URL shortening service to avoid cross-origin problems with a purely client solution. Copy it alongside `circuitjsNUM.html` if you want the "Create short URL" feature; otherwise it's simply unused. You may want to customize it for your site.
+* If you wish to enable dropbox loading and saving, a dropbox API app-key is needed. This should be added as a script tag in `index.html` before building. If this is not included the relevant features will be disabled.
 
 For a quick unversioned build (used for local testing and the Electron/offline app below), use `./dist-offline.sh` instead, which produces the same `site/` layout without the version-numbered rename — the entry point stays `site/circuitjs.html`.
 
@@ -176,14 +174,13 @@ You can add query parameters to link to change the applications startup behaviou
 .../circuitjs.html?mouseMode=<item> // set the initial mouse mode.  can also initially perform other UI actions, such as opening the 'about' menu, running 'importfromlocalfile', etc.
 .../circuitjs.html?hideInfoBox=<true|false>
 ```
-The simulator can also interface with your javascript code.  See [ts/jsinterface.html](http://www.falstad.com/circuit/jsinterface.html) for an example.
+The simulator can also interface with your javascript code.  See [public/jsinterface.html](http://www.falstad.com/circuit/jsinterface.html) for an example.
 
 ## Running the tests
 
-There are three kinds of tests, all run from `ts/`:
+There are three kinds of tests, all run from the repository root:
 
 ```bash
-cd ts
 npm test              # unit tests (vitest)
 npm run test:app      # regression tests of the simulator, in headless Chrome
 npm run test:ui       # UI tests: drive the app with the mouse and keyboard (Playwright)
@@ -205,7 +202,7 @@ recorded) and passes if its scopes show the same thing again. The tests are in
 [`auto-tests/`](auto-tests):
 
 - `auto-tests/gen/tests.txt` lists the generated ones (several hundred, made from the
-  example circuits in `ts/public/circuits/` and the test circuits in `tests/`); it's
+  example circuits in `public/circuits/` and the test circuits in `tests/`); it's
   rewritten whenever tests are made
 - `auto-tests/tests.txt` lists hand-made tests, and takes in all of `gen/tests.txt` with
   an `include gen/tests.txt` line, so it's every test
@@ -232,7 +229,7 @@ Tests are made by recording what a circuit does now, so check that it's right fi
 result in `auto-tests/gen/`, then runs the new test to make sure it passes:
 
 ```bash
-npx tsx scripts/create-tests.ts ../tests/mycircuit.txt
+npx tsx scripts/create-tests.ts tests/mycircuit.txt
 ```
 
 A circuit needs scopes to get a test. Rather than adding them to the circuit itself, you
@@ -242,9 +239,9 @@ comment at the top of `scripts/make-test-sources.ts` gives the format. Then make
 with the scopes added, and record its test:
 
 ```bash
-npx tsx scripts/make-test-sources.ts --list ../tests/mycircuit.txt   # element numbers
+npx tsx scripts/make-test-sources.ts --list tests/mycircuit.txt   # element numbers
 npx tsx scripts/make-test-sources.ts tests/mycircuit.txt             # writes auto-tests/src/tests/mycircuit.txt
-npx tsx scripts/create-tests.ts ../auto-tests/src/tests/mycircuit.txt
+npx tsx scripts/create-tests.ts auto-tests/src/tests/mycircuit.txt
 ```
 
 An existing test is never overwritten unless you pass `--force`, because it's what later
@@ -254,7 +251,7 @@ with the reason, and `auto-tests/gen/report.txt` says why any circuit got no tes
 
 ### UI tests
 
-The UI tests (`ts/ui-tests/`) use [Playwright](https://playwright.dev/) to click through
+The UI tests (`ui-tests/`) use [Playwright](https://playwright.dev/) to click through
 the real app: building circuits from the toolbar, editing, menus, and drawing (compared
 against screenshots).
 

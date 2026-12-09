@@ -4,10 +4,10 @@ set -euo pipefail
 DIR="$(pwd)"
 
 echo "=== Building TypeScript app ==="
-( cd "$DIR/ts" && npm run build )
+( cd "$DIR" && npm run build )
 
 rm -rf site
 mkdir site
-cp -r "$DIR/ts/dist/." site
+cp -r "$DIR/dist/." site
 
 echo "=== Done: site/ (entry: site/circuitjs.html) ==="
