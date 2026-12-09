@@ -34,7 +34,7 @@ export const SCOPES: ScopeInfo[] = [
     { scope: "all", label: "Search All", placeholder: "Search..." },
     { scope: "components", label: "Search Components", placeholder: "Search components..." },
     { scope: "menu", label: "Search Menu", placeholder: "Search menu..." },
-    { scope: "circuits", label: "Search Circuits Menu", placeholder: "Search circuits..." },
+    { scope: "circuits", label: "Search Examples", placeholder: "Search examples..." },
 ];
 
 export class SearchScopeSetting {

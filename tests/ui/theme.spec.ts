@@ -87,7 +87,7 @@ for (const scheme of ["light", "dark"] as const) {
             // the toolbar is off for a circuit given in the URL; its only text is the label
             // that hovering over a button shows
             await menu(page, "Options", "Toolbar");
-            await page.locator(".toolbarButton").nth(12).hover();
+            await page.locator('.toolbarButton[title="Add Resistor"]').hover();
             for (const sel of [".verticalPanel", ".gwt-MenuBar-horizontal", ".toolbar"]) {
                 const w = await lowestContrast(page.locator(sel));
                 expect(w.count, `text in ${sel}`).toBeGreaterThan(0);

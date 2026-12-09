@@ -32,7 +32,6 @@ import { ExportAsTextDialog } from "../dialogs/ExportAsTextDialog";
 import { DuplicateMultipleDialog } from "../dialogs/DuplicateMultipleDialog";
 import { ExportAsLocalFileDialog } from "../dialogs/ExportAsLocalFileDialog";
 import { LoadFile } from "../UIManager";
-import { CommandPalette } from "./CommandPalette";
 import { ImportFromTextDialog } from "../dialogs/ImportFromTextDialog";
 import { EditSubcircuitModelDialog } from "../dialogs/EditSubcircuitModelDialog";
 // registers HookRegistry.editPinLayout
@@ -128,12 +127,9 @@ export class CommandManager {
             CirSim.dialogShowing = new (window as any).ModelManagerDialog(this.app);
             CirSim.dialogShowing.show();
         }
-        // "search" (Edit menu / toolbar) and "commandpalette" (double-tap Shift, / shortcut,
-        // or the palette itself) both open the same command palette.
-        if (item == "search" || item == "commandpalette") {
-            CirSim.commandPalette = new CommandPalette(this.app);
-            CirSim.commandPalette.show();
-        }
+        // Keep the existing action ID so saved keyboard bindings still work.
+        if (item == "commandpalette")
+            this.app.ui?.componentSearch?.focus();
         if (menu == "options" && item == "other")
             this.doEdit(new EditOptions(this.app, this.app.sim));
         if (item == "devtools")

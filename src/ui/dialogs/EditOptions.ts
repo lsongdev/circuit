@@ -33,7 +33,7 @@ export class EditOptions implements Editable {
 
     constructor(a: CirSim, s: SimulationManager) { this.app = a; this.sim = s; }
 
-    getEditTitle(): string { return "Other Options"; }
+    getEditTitle(): string { return "Settings"; }
 
     getEditInfo(n: number): EditInfo | null {
         if (n === 0)
@@ -42,25 +42,12 @@ export class EditOptions implements Editable {
             return new EditInfo("Range for voltage color (V)",
                 CircuitElm.voltageRange, 0, 0).setPositive();
         if (n === 2) {
-            const ei = new EditInfo("Change Language", 0, -1, -1);
+            const ei = new EditInfo("Language", 0, -1, -1);
             ei.choice = new Choice();
-            ei.choice.add("(no change)");
-            ei.choice.add("Čeština");
-            ei.choice.add("Dansk");
-            ei.choice.add("Deutsch");
-            ei.choice.add("English");
-            ei.choice.add("Español");
-            ei.choice.add("Suomi");
-            ei.choice.add("Français");
-            ei.choice.add("Italiano");
-            ei.choice.add("Norsk bokmål");
-            ei.choice.add("Polski");
-            ei.choice.add("Português");
-            ei.choice.add("Русский"); // Russian
-            ei.choice.add("中文 (中国大陆)"); // Chinese
-            ei.choice.add("中文 (台湾)"); // Chinese (tw)
-            ei.choice.add("日本語"); // Japanese
-            ei.choice.add("한국어"); // Korean
+            for (const [id, name] of Locale.languageChoices)
+                ei.choice.add(id === "auto" ? Locale.LS(name) : name);
+            const preference = Locale.languagePreference();
+            ei.choice.select(Locale.languageChoices.findIndex(([id]) => id === preference));
             return ei;
         }
         if (n === 3) {
@@ -158,37 +145,15 @@ export class EditOptions implements Editable {
         if (n === 1)
             CircuitElm.voltageRange = ei.value;
         if (n === 2) {
-            const lang = ei.choice!.getSelectedIndex();
-            if (lang === 0)
+            const lang = Locale.languageChoices[ei.choice!.getSelectedIndex()]?.[0];
+            if (lang == null || lang === Locale.languagePreference())
                 return;
-            let langString: string | null = null;
-            switch (lang) {
-            // Czech is csx instead of cs because we are not ready to use it automatically yet
-            case 1:  langString = "csx"; break;
-            case 2:  langString = "da";  break;
-            case 3:  langString = "de";  break;
-            case 4:  langString = "en";  break;
-            case 5:  langString = "es";  break;
-            case 6:  langString = "fi";  break;
-            case 7:  langString = "fr";  break;
-            case 8:  langString = "it";  break;
-            case 9:  langString = "nb";  break;
-            case 10: langString = "pl";  break;
-            case 11: langString = "pt";  break;
-            case 12: langString = "ru";  break;
-            case 13: langString = "zh";  break;
-            case 14: langString = "zh-tw"; break;
-            case 15: langString = "ja";  break;
-            case 16: langString = "kr";  break;
-            }
-            if (langString == null)
-                return;
-            const stor = typeof localStorage !== 'undefined' ? localStorage : null;
-            if (stor == null) {
+            try {
+                Locale.setLanguagePreference(lang);
+            } catch {
                 window.alert(Locale.LS("Can't set language"));
                 return;
             }
-            stor.setItem("language", langString);
             if (window.confirm(Locale.LS("Must restart to set language.  Restart now?")))
                 window.location.reload();
         }

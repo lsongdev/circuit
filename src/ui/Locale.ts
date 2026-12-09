@@ -82,18 +82,59 @@ export class Locale {
         } catch (e) { return false; }
     }
 
-    // Ported from circuitjs1.java: circuitjs1.language()
-    static language(): string {
-        const nav = navigator as any;
-        if (nav.languages) {
-            if (nav.languages.length > 0)
-                return nav.languages[0];
-            else
-                // In Electron, navigator.languages returns an empty array
-                return "en-US";
-        } else {
-            return nav.language || nav.userLanguage;
+    // Catalog IDs are shared with Settings. Older catalogs use csx and kr,
+    // whereas browser language tags use the standard cs and ko.
+    static readonly languageChoices = [
+        ["auto", "Auto"], ["csx", "Čeština"], ["da", "Dansk"], ["de", "Deutsch"],
+        ["en", "English"], ["es", "Español"], ["fi", "Suomi"], ["fr", "Français"],
+        ["it", "Italiano"], ["nb", "Norsk bokmål"], ["pl", "Polski"], ["pt", "Português"],
+        ["ru", "Русский"], ["zh", "简体中文"], ["zh-tw", "繁體中文"], ["ja", "日本語"], ["kr", "한국어"],
+    ] as const;
+
+    static matchLanguage(tag: string | null): string | null {
+        const parts = tag?.trim().toLowerCase().replace(/_/g, "-").split("-");
+        if (!parts?.[0] || parts[0] === "auto")
+            return null;
+        const [lang, first, second] = parts;
+        if (lang === "zh") {
+            if (first === "hans" || first === "chs")
+                return "zh";
+            if (first === "hant" || first === "cht")
+                return "zh-tw";
+            return [first, second].some(part => part === "tw" || part === "hk" || part === "mo") ? "zh-tw" : "zh";
         }
+        const catalog = ({ cs: "csx", ko: "kr", no: "nb" } as Record<string, string>)[lang] ?? lang;
+        return Locale.languageChoices.some(([id]) => id === catalog) ? catalog : null;
+    }
+
+    static languagePreference(): string {
+        const fromURL = new URLSearchParams(window.location.search).get("lang");
+        if (fromURL != null)
+            return Locale.matchLanguage(fromURL) ?? "auto";
+        try {
+            return Locale.matchLanguage(window.localStorage.getItem("language")) ?? "auto";
+        } catch {
+            return "auto";
+        }
+    }
+
+    static setLanguagePreference(selection: string): void {
+        if (selection === "auto")
+            window.localStorage.removeItem("language");
+        else
+            window.localStorage.setItem("language", selection);
+        // An explicit change in Settings supersedes the current URL override,
+        // while keeping any circuit parameters and hash intact.
+        const url = new URL(window.location.href);
+        if (url.searchParams.has("lang")) {
+            url.searchParams.delete("lang");
+            window.history.replaceState(window.history.state, "", url);
+        }
+    }
+
+    private static browserLanguage(): string {
+        const candidates = [...(navigator.languages ?? []), navigator.language];
+        return candidates.map(tag => Locale.matchLanguage(tag)).find(lang => lang != null) ?? "en";
     }
 
     // Ported from circuitjs1.java: circuitjs1.convertUnicodeEscapes()
@@ -157,28 +198,11 @@ export class Locale {
 
     // Ported from circuitjs1.java: circuitjs1.loadLocale()
     static async load(): Promise<void> {
-        const qp = new URLSearchParams(window.location.search);
-        let lang: string | null = qp.get("lang");
-        if (lang == null) {
-            let stor: Storage | null = null;
-            try {
-                stor = window.localStorage;
-            } catch (e) {}
-            if (stor != null)
-                lang = stor.getItem("language");
-            if (lang == null)
-                lang = Locale.language();
-        }
-
-        console.log("got language " + lang);
-
-        // check for Taiwan Chinese. Otherwise, strip the region code
-        if (lang.toLowerCase() === "zh-tw" || lang.toLowerCase() === "zh-cht")
-            lang = "zh-tw";
-        else
-            lang = lang.replace(/-.*/, "");
-        // tell the browser which language the UI is in (hyphenation, screen readers)
-        document.documentElement.lang = lang;
+        const preference = Locale.languagePreference();
+        const lang = preference === "auto" ? Locale.browserLanguage() : preference;
+        // Keep the document language tag standard even where catalog IDs are not.
+        const tags: Record<string, string> = { csx: "cs", kr: "ko", zh: "zh-Hans", "zh-tw": "zh-Hant" };
+        document.documentElement.lang = tags[lang] ?? lang;
 
         // locale_en.txt is the base layer: it holds the language-neutral search
         // abbreviations ("gnd", "vcc", "dff"), so they work in every locale.

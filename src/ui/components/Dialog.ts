@@ -53,7 +53,7 @@ export class Dialog {
 
     private setupDragging(): void {
         this.dialogEl.addEventListener("pointerdown", (e: PointerEvent) => {
-            if (e.button !== 0)
+            if (e.button !== 0 || e.pointerType === "touch")
                 return;
             const target = e.target as HTMLElement | null;
             if (!target || target.closest(Dialog.NO_DRAG_SELECTOR))
@@ -148,9 +148,29 @@ export class Dialog {
         this.dialogEl.style.top = y + "px";
     }
 
+    protected allowBackdropDismiss(): void {
+        const outside = (event: MouseEvent) => {
+            if (event.target !== this.dialogEl)
+                return false;
+            const box = this.dialogEl.getBoundingClientRect();
+            return event.clientX < box.left || event.clientX >= box.right ||
+                event.clientY < box.top || event.clientY >= box.bottom;
+        };
+        let startedOutside = false;
+        this.dialogEl.addEventListener("pointerdown", event => {
+            startedOutside = event.button === 0 && outside(event);
+        });
+        this.dialogEl.addEventListener("click", event => {
+            if (startedOutside && outside(event))
+                this.closeDialog();
+            startedOutside = false;
+        });
+    }
+
     isShowing(): boolean { return this.dialogEl.open; }
 
     show(): void {
+        CirSim.theApp?.ui?.closeTopMenu();
         this.dialogEl.showModal();
         if (CirSim.dialogShowing !== this)
             this.parentDialog = CirSim.dialogShowing;

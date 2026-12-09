@@ -122,7 +122,8 @@ export class ScopeManager {
         while (this.scopeCount > 0 && this.scopes[this.scopeCount - 1]?.getElm() === null)
             this.scopeCount--;
         const ui = this.sim.ui;
-        const h = ui.canvasHeight - this.sim.circuitArea.height;
+        const plotTop = this.sim.circuitArea.height;
+        const h = Math.max(0, ui.canvasHeight - plotTop - ui.getScopeStatusHeight());
         pos = 0;
         for (i = 0; i !== this.scopeCount; i++)
             this.scopeColCount[i] = 0;
@@ -131,7 +132,7 @@ export class ScopeManager {
             this.scopeColCount[this.scopes[i].position]++;
         }
         const colct = pos + 1;
-        let iw = CirSim.infoWidth;
+        let iw = ui.usesCompactScopeLayout() ? 0 : CirSim.infoWidth;
         if (colct <= 2)
             iw = Math.trunc(iw * 3 / 2);
         let w = Math.trunc((ui.canvasWidth - iw) / colct);
@@ -154,7 +155,7 @@ export class ScopeManager {
                 s.speed = speed;
                 s.resetGraph();
             }
-            const r = new Rectangle(pos * w, ui.canvasHeight - h + colh * row, w - marg, colh);
+            const r = new Rectangle(pos * w, plotTop + colh * row, w - marg, colh);
             row++;
             if (!r.equals(s.rect))
                 s.setRect(r);

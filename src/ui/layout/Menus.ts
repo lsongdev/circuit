@@ -188,10 +188,10 @@ function fitDropdown(ul: HTMLUListElement): void {
     }
 }
 
-// Build "<i class='cirjsicon-X'></i>&nbsp;Label" HTML for icon menu items.
+// Keep the glyph and its trailing space together so narrow layouts can size the whole slot.
 function iconHtml(icon: string, text: string): string {
     const ls = Locale.LS(text);
-    return icon ? `<i class="cirjsicon-${icon}"></i>&nbsp;${ls}` : ls;
+    return icon ? `<span class="menuIcon"><i class="cirjsicon-${icon}"></i>&nbsp;</span>${ls}` : ls;
 }
 
 // Build the two-column "icon+text | shortcut" layout used by menuItemWithShortcut.
@@ -538,7 +538,6 @@ export class Menus {
         editMenu.addSeparator();
         editMenu.addMenuItem(this.selectAllItem, shortcutHtml("select-all", "Select All", Locale.LS(ck + "A")), "edit", "selectAll");
         editMenu.addSeparator();
-        editMenu.addCommand(shortcutHtml("search", "Find Component/Command...", "/"),          "edit", "search");
         editMenu.addCommand(iconHtml("target", Locale.weAreInUS(false) ? "Center Circuit" : "Centre Circuit"), "edit", "centercircuit");
         editMenu.addCommand(shortcutHtml("zoom-11",  "Zoom 100%", "0"), "zoom", "zoom100");
         editMenu.addCommand(shortcutHtml("zoom-in",  "Zoom In",   "+"), "zoom", "zoomin");
@@ -600,7 +599,7 @@ export class Menus {
         optMenu.addCheckItem(this.conventionCheckItem, "Conventional Current Motion");
         optMenu.addCheckItem(this.noEditCheckItem, "Disable Editing");
         optMenu.addCommand(subheadHtml + Locale.LS("Shortcuts..."),    "options", "shortcuts");
-        optMenu.addMenuItem(this.optionsItem, subheadHtml + Locale.LS("Other Options..."), "options", "other");
+        optMenu.addMenuItem(this.optionsItem, subheadHtml + Locale.LS("Settings"), "options", "other");
         if (this.isElectron())
             optMenu.addCommand(subheadHtml + Locale.LS("Toggle Dev Tools"), "options", "devtools");
 
@@ -612,12 +611,12 @@ export class Menus {
         // if (TestCreator.enabled) toolsMenu.addCommand(Locale.LS("Create Test"), "tools", "createTest");
 
         // ---- Assemble horizontal bar ----
-        this.addTopItem(this.menuBarRow, Locale.LS("File"),    fileMenu);
-        this.addTopItem(this.menuBarRow, Locale.LS("Edit"),    editMenu);
-        this.addTopItem(this.menuBarRow, Locale.LS("Draw"),    drawMenu);
-        this.addTopItem(this.menuBarRow, Locale.LS("Scopes"),  scopesMenu);
-        this.addTopItem(this.menuBarRow, Locale.LS("Options"), optMenu);
-        this.addTopItem(this.menuBarRow, Locale.LS("Tools"),   toolsMenu);
+        this.addTopItem(this.menuBarRow, Locale.LS("File"),    fileMenu, "folder");
+        this.addTopItem(this.menuBarRow, Locale.LS("Edit"),    editMenu, "scissors");
+        this.addTopItem(this.menuBarRow, Locale.LS("Draw"),    drawMenu, "magic");
+        this.addTopItem(this.menuBarRow, Locale.LS("Scopes"),  scopesMenu, "chart-line");
+        this.addTopItem(this.menuBarRow, Locale.LS("Options"), optMenu, "lines");
+        this.addTopItem(this.menuBarRow, Locale.LS("Tools"),   toolsMenu, "object-group");
 
         // ---- Element right-click context menu ----
         this.buildElmMenuBar();
@@ -889,7 +888,7 @@ export class Menus {
         const stack: Menu[] = [];
         const submenuStack: string[] = [""]; // submenu titles for palette circuit hints
         let currentMenu = new Menu(this.app);
-        this.addTopItem(this.menuBarRow, Locale.LS("Circuits"), currentMenu);
+        this.addTopItem(this.menuBarRow, Locale.LS("Examples"), currentMenu, "microchip");
         stack.push(currentMenu);
 
         for (const line of lines) {
@@ -911,7 +910,7 @@ export class Menus {
                     const file  = line.substring(first ? 1 : 0, sp);
                     const title = Locale.LS(line.substring(sp + 1));
                     currentMenu.addCommand(title, "circuits", "setup " + file + " " + title);
-                    // Also searchable from the command palette (query length >= 2).
+                    // Also searchable from the search field (query length >= 2).
                     CommandPaletteRegistry.registerCircuit(file, title, submenuStack[submenuStack.length - 1]);
 
                     const app = this.app as any;
@@ -945,12 +944,15 @@ export class Menus {
     // ---- Private helpers ----
 
     // Add a top-level item to the horizontal menu bar (clicking toggles the dropdown).
-    private addTopItem(row: HTMLTableRowElement, label: string, menu: Menu): HTMLElement {
+    private addTopItem(row: HTMLTableRowElement, label: string, menu: Menu, icon: string): HTMLElement {
         const td = document.createElement('td');
         td.className = 'gwt-MenuItem';
         td.setAttribute('role', 'menuitem');
         td.setAttribute('aria-haspopup', 'true');
-        td.textContent = label;
+        const glyph = document.createElement('i');
+        glyph.className = 'topMenuIcon cirjsicon-' + icon;
+        glyph.setAttribute('aria-hidden', 'true');
+        td.append(glyph, label);
 
         td.addEventListener('click', e => {
             e.stopPropagation();

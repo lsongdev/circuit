@@ -20,7 +20,7 @@
 import { CirSim } from "../core/CirSim";
 import { SimulationManager } from "../core/SimulationManager";
 import { ElementFactory } from "../elements/ElementFactory";
-import { Menus, closeMenusAndOverlays } from "./layout/Menus";
+import { Menus, closeAllMenus, closeMenusAndOverlays } from "./layout/Menus";
 import { MouseManager } from "../editor/MouseManager";
 import { ScopeManager } from "../scope/ScopeManager";
 import { Scope } from "../scope/Scope";
@@ -281,6 +281,11 @@ export class UIManager {
     layoutPanel: HTMLElement;
     verticalPanel: HTMLElement;
     canvasWrapper: HTMLElement;
+    private scopeStatus: HTMLElement;
+    private scopeTime: HTMLElement;
+    private scopeStep: HTMLElement;
+    private scopeStatusExtra: HTMLElement;
+    private previousScopeSaved: boolean | null = null;
     buttonPanel: HTMLElement;
     private showSimulationControls = true;
     private settingsButton: HTMLButtonElement;
@@ -314,7 +319,7 @@ export class UIManager {
     sidebarResizer: HTMLElement | null = null;
     lastResizeTime: number = 0;
 
-    // For tracking shift double-tap to open the command palette (see onKeyDown/onKeyUp).
+    // For tracking shift double-tap to focus the search field (see onKeyDown/onKeyUp).
     // A Shift press only counts as a tap if Shift was pressed and released on its own, not
     // used with another key (Shift-W) or the mouse (shift-drag); and the two taps only count
     // as a double tap if nothing else was pressed in between.
@@ -437,12 +442,7 @@ export class UIManager {
         this.menus.dotsCheckItem.setState(true);
         this.menus.voltsCheckItem.setState(true);
         this.menus.showValuesCheckItem.setState(true);
-        // The collapsed phone layout has no room for the 40px icon strip and the menu already
-        // reaches the same commands, so phones start without it
-        // (Options > Toolbar brings it back at any time).
-        const smallScreen = typeof window !== 'undefined' && UIManager.isDrawerLayout();
         this.menus.toolbarCheckItem.setState(
-            !smallScreen &&
             !this.hideMenu && !noEditing && !hideSidebar &&
             (this.app as any).startCircuit == null &&
             (this.app as any).startCircuitText == null &&
@@ -531,7 +531,6 @@ export class UIManager {
         this.toolbar.element.style.top = mbh + 'px';
         this.toolbar.element.style.right = vpw + 'px';
         this.toolbar.element.style.height = UIManager.TOOLBARHEIGHT + 'px';
-        this.toolbar.element.style.overflow = 'hidden';
         this.layoutPanel.appendChild(this.toolbar.element);
 
         // canvas wrapper: fills space below toolbar, left of sidebar
@@ -546,6 +545,21 @@ export class UIManager {
         this.cv = document.createElement('canvas');
         this.cv.style.cssText = 'position:absolute;';
         this.canvasWrapper.appendChild(this.cv);
+
+        this.scopeStatus = document.createElement('div');
+        this.scopeStatus.className = 'scopeStatus';
+        this.scopeStatus.hidden = true;
+        const scopeStatusLine = document.createElement('div');
+        scopeStatusLine.className = 'scopeStatusLine';
+        this.scopeTime = document.createElement('span');
+        this.scopeTime.className = 'scopeStatusTime';
+        this.scopeStep = document.createElement('span');
+        this.scopeStep.className = 'scopeStatusStep';
+        this.scopeStatusExtra = document.createElement('span');
+        this.scopeStatusExtra.className = 'scopeStatusExtra';
+        scopeStatusLine.append(this.scopeTime, this.scopeStep, this.scopeStatusExtra);
+        this.scopeStatus.append(scopeStatusLine);
+        this.canvasWrapper.appendChild(this.scopeStatus);
 
         window.addEventListener('resize', () => {
             if (this.verticalPanel.style.display !== 'none') Scrollbar.redrawAll();
@@ -1216,7 +1230,52 @@ export class UIManager {
                 this.app.scopeElmArr[i].selectScope(this.mouse.mouseCursorX, this.mouse.mouseCursorY);
     }
 
+    usesCompactScopeLayout(): boolean {
+        return this.canvasWidth <= 600 || UIManager.isDrawerLayout();
+    }
+
+    getScopeStatusHeight(): number {
+        if (!this.usesCompactScopeLayout() || this.app.stopMessage != null ||
+                this.app.scopeManager.scopeCount === 0 || this.hideInfoBox)
+            return 0;
+        return 24;
+    }
+
+    private getScopeStatusNotes(): string {
+        const notes: string[] = [];
+        const badnodes = this.app.badConnectionList.length;
+        if (badnodes > 0)
+            notes.push(badnodes + (badnodes === 1 ?
+                Locale.LS(" bad connection") : Locale.LS(" bad connections")));
+        if (this.app.railsWithoutGround)
+            notes.push(Locale.LS("no ground node!"));
+        const hint = this.app.hintType !== -1 ? this.app.getHint() : null;
+        if (hint)
+            notes.push(hint);
+        return notes.join('  ·  ');
+    }
+
+    private updateScopeStatus(): void {
+        const time = 't = ' + CircuitElm.getTimeText(this.app.sim.t);
+        const step = Locale.LS("time step = ") + CircuitElm.getTimeText(this.app.sim.timeStep);
+        if (this.scopeTime.textContent !== time)
+            this.scopeTime.textContent = time;
+        if (this.scopeStep.textContent !== step)
+            this.scopeStep.textContent = step;
+        const extra = this.getScopeStatusNotes();
+        this.scopeStatusExtra.hidden = extra.length === 0;
+        if (this.scopeStatusExtra.textContent !== extra)
+            this.scopeStatusExtra.textContent = extra;
+    }
+
     drawBottomArea(g: Graphics): void {
+        const compactStatus = this.getScopeStatusHeight() > 0;
+        if (this.scopeStatus.hidden === compactStatus)
+            this.scopeStatus.hidden = !compactStatus;
+        const saved = !!this.app.savedFlag;
+        if (compactStatus && saved && this.previousScopeSaved === false)
+            this.showToast(Locale.LS('Saved'), 1500);
+        this.previousScopeSaved = saved;
         let leftX = 0;
         let h = 0;
         if (this.app.stopMessage == null && this.app.scopeManager.scopeCount === 0) {
@@ -1228,7 +1287,13 @@ export class UIManager {
         }
         if (this.app.stopMessage != null && this.app.circuitArea.height > this.canvasHeight - 30)
             h = 30;
-        g.setColor(this.menus.printableCheckItem.getState() ? "#eee" : "#111");
+        const printable = this.menus.printableCheckItem.getState();
+        const scopeBackground = printable ? "#eee" : "#111";
+        if (compactStatus) {
+            this.scopeStatus.style.setProperty('--scope-status-bg', scopeBackground);
+            this.scopeStatus.classList.toggle('scopeStatusPrintable', printable);
+        }
+        g.setColor(scopeBackground);
         g.fillRect(leftX, this.app.circuitArea.height - h,
                    this.app.circuitArea.width, this.canvasHeight - this.app.circuitArea.height + h);
         g.setFont(CircuitElm.unitsFont);
@@ -1247,6 +1312,8 @@ export class UIManager {
 
         if (this.app.stopMessage != null) {
             g.drawString(this.app.stopMessage, 10, this.canvasHeight - 10);
+        } else if (compactStatus) {
+            this.updateScopeStatus();
         } else if (!this.hideInfoBox) {
             const info: (string | null)[] = new Array(10).fill(null);
             if (this.mouse.getMouseElm() != null) {
@@ -1417,6 +1484,13 @@ export class UIManager {
     }
 
     // true if the media query in style.css shows the sidebar as a drawer (narrow windows, phones)
+    closeTopMenu(): void {
+        closeAllMenus();
+        const toggle = this.layoutPanel.querySelector<HTMLInputElement>("input.toptrigger");
+        if (toggle)
+            toggle.checked = false;
+    }
+
     static isDrawerLayout(): boolean {
         return window.matchMedia('only screen and (max-width: 600px), (pointer: coarse) and (max-height: 500px)').matches;
     }
@@ -1641,8 +1715,6 @@ export class UIManager {
             return true;
         if (CirSim.aboutBox != null && CirSim.aboutBox.isShowing())
             return true;
-        if (CirSim.commandPalette != null && CirSim.commandPalette.isShowing())
-            return true; // blocks double-tap Shift while palette is open
         return false;
     }
 
@@ -1653,7 +1725,7 @@ export class UIManager {
         document.addEventListener('keyup',   (e) => this.onKeyUp(e));
         document.addEventListener('keypress', (e) => this.onKeyPress(e));
         // (a mouse button pressed or the wheel turned during or between Shift taps means
-        // they're not a double tap, so shift-wheel zooming twice doesn't open the palette)
+        // they're not a double tap, so shift-wheel zooming twice doesn't focus search)
         document.addEventListener('mousedown', () => this.otherPressedForShiftTap(), true);
         document.addEventListener('wheel', () => this.otherPressedForShiftTap(), { capture: true, passive: true });
         document.addEventListener('touchstart', () => this.otherPressedForShiftTap(), { capture: true, passive: true });
@@ -1691,11 +1763,8 @@ export class UIManager {
             this.keyPassedThrough = true;
         }
 
-        // Typing in a text field (component search, dialogs) must not trigger canvas
-        // shortcuts or the double-Shift palette gesture. The command palette's own
-        // input is exempt: its arrow/Enter handling lives in this handler.
-        if (!this.keyPassedThrough && !(CirSim.commandPalette != null && CirSim.commandPalette.isShowing()) &&
-                this.isTextEntryTarget(e))
+        // Typing in a text field must not trigger canvas shortcuts.
+        if (!this.keyPassedThrough && this.isTextEntryTarget(e))
             return;
 
         // Handle a press-and-drag gesture started on a toolbar icon, which may end up
@@ -1713,7 +1782,7 @@ export class UIManager {
 
                 const now = Date.now();
                 // Second Shift tap within 400 ms of the first, with nothing else pressed in
-                // between, opens the palette.
+                // between, focuses the search field.
                 if (this.lastShiftKeyUpMs > 0 && now - this.lastShiftKeyUpMs < 400 &&
                         !this.keyPressedSinceShiftUp && !this.dialogIsShowing()) {
                     this.app.commands.menuPerformed("key", "commandpalette");
@@ -1749,30 +1818,6 @@ export class UIManager {
                 if (code === KEY_ENTER)  dlg.enterPressed();
             }
 
-            // Palette arrow/enter/esc handled here (not in the filter box) so selection
-            // isn't reset by refreshList() on every key-up.
-            if (CirSim.commandPalette != null && CirSim.commandPalette.isShowing()) {
-                if (code === KEY_DOWN) {
-                    CirSim.commandPalette.moveSelection(1);
-                    e.preventDefault();
-                    return;
-                }
-                if (code === KEY_UP) {
-                    CirSim.commandPalette.moveSelection(-1);
-                    e.preventDefault();
-                    return;
-                }
-                if (code === KEY_ENTER) {
-                    CirSim.commandPalette.executeSelected();
-                    e.preventDefault();
-                    return;
-                }
-                if (code === KEY_ESCAPE) {
-                    CirSim.commandPalette.close();
-                    e.preventDefault();
-                    return;
-                }
-            }
             return;
         }
 

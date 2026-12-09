@@ -189,7 +189,6 @@ export class CirSim {
     static typeScrollPopup: any = null;
     static dialogShowing: any = null;
     static aboutBox: any = null;
-    static commandPalette: any = null; // non-null while the command palette popup is open
 
     static readonly baseTitle: string = "Circuit Simulator";
     static readonly versionString: string = "5.0.6ts";

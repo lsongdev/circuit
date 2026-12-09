@@ -521,6 +521,7 @@
 "Oscillators"="振荡器"
 "Other Options..."="其他选项..."
 "Other Options"="其他选项"
+"Settings"="设置"
 "Other Passive Circuits"="其他无源电路"
 "out"="出"
 "Outputs"="输出"
@@ -1691,3 +1692,9 @@
 "turns ratio cannot be zero"="匝数比不能为零"
 "unconnected nodes:"="未连接的节点:"
 "wattmeter (old)"="功率表(旧版)"
+
+"Language"="语言"
+
+"Examples"="示例"
+"Search Examples"="搜索示例"
+"Search examples..."="搜索示例…"

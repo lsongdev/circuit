@@ -48,6 +48,7 @@ export class EditDialog extends Dialog {
     // are shown, since only state is saved per instance; other edits would be lost on reload
     stateOnly: boolean;
 
+    private titleEl: HTMLHeadingElement;
     private mainPanel: HTMLDivElement;
     private errorLabel: HTMLDivElement;
     private colsRow: HTMLDivElement;       // holds the column panels
@@ -77,12 +78,21 @@ export class EditDialog extends Dialog {
 
         this.dialogEl.innerHTML = "";
 
-        const titleEl = document.createElement("h3");
+        const titleEl = this.titleEl = document.createElement("h3");
+        titleEl.id = "circuit-edit-title";
+        titleEl.tabIndex = -1;
+        this.dialogEl.setAttribute("aria-labelledby", titleEl.id);
+        if (!(ce instanceof CircuitElm)) {
+            this.dialogEl.classList.add("responsiveDialog", "settingsDialog");
+            if (title === "Settings")
+                this.allowBackdropDismiss();
+        }
         titleEl.textContent = Locale.LS(title);
         titleEl.style.margin = "0 0 8px 0";
         this.dialogEl.appendChild(titleEl);
 
         this.mainPanel = document.createElement("div");
+        this.mainPanel.className = "dialogBody";
         this.dialogEl.appendChild(this.mainPanel);
 
         // Error label
@@ -93,6 +103,7 @@ export class EditDialog extends Dialog {
 
         // Columns row (fields inserted before buttons)
         this.colsRow = document.createElement("div");
+        this.colsRow.className = "editDialogColumns";
         this.colsRow.style.display = "flex";
         this.colsRow.style.alignItems = "flex-start";
         this.colsRow.style.gap = "10px";
@@ -105,7 +116,8 @@ export class EditDialog extends Dialog {
         // Buttons row
         const btnRow = document.createElement("div");
         btnRow.style.cssText = "display:flex;justify-content:space-between;margin-top:10px;gap:6px;";
-        this.mainPanel.appendChild(btnRow);
+        btnRow.className = "dialogActions";
+        this.dialogEl.appendChild(btnRow);
 
         const applyBtn = document.createElement("button");
         applyBtn.textContent = Locale.LS("Apply");
@@ -163,6 +175,7 @@ export class EditDialog extends Dialog {
 
     private addColumn(): HTMLDivElement {
         const col = document.createElement("div");
+        col.className = "editDialogColumn";
         col.style.cssText = "display:flex;flex-direction:column;gap:4px;min-width:180px;";
         this.colsRow.appendChild(col);
         this.activeColCount = 0;
@@ -205,6 +218,9 @@ export class EditDialog extends Dialog {
                 }
                 sel.selectedIndex = ei.choice.selectedIndex;
                 ei.choice.element = sel;
+                const inputId = "edit-choice-" + i;
+                sel.id = inputId;
+                label.htmlFor = inputId;
                 sel.onchange = () => this.itemStateChanged(idx);
                 this.activeCol.appendChild(sel);
 
@@ -252,9 +268,24 @@ export class EditDialog extends Dialog {
                 }
                 if (ei.text !== null) {
                     inp.value = ei.text;
-                    if (ei.isColor)
+                    if (ei.isColor) {
                         inp.type = "color";
-                    this.activeCol.appendChild(inp);
+                        inp.setAttribute("aria-label", name);
+                    }
+                    if (ei.isColor && !(this.elm instanceof CircuitElm)) {
+                        // Keep the operating system's picker, but render a compact swatch
+                        // instead of stretching Safari's native color-control decoration.
+                        const swatch = document.createElement("span");
+                        swatch.className = "dialogColorSwatch";
+                        const refreshSwatch = () => swatch.style.setProperty("--swatch-color", inp.value);
+                        refreshSwatch();
+                        inp.addEventListener("input", refreshSwatch);
+                        inp.addEventListener("change", refreshSwatch);
+                        swatch.appendChild(inp);
+                        this.activeCol.appendChild(swatch);
+                    } else {
+                        this.activeCol.appendChild(inp);
+                    }
                 } else {
                     inp.value = this.unitString(ei);
                     this.activeCol.appendChild(this.makeValueStepperRow(ei));
@@ -287,6 +318,7 @@ export class EditDialog extends Dialog {
     // have a "preferred value" series, just step by 1. Holding a button down repeats the step.
     private makeValueStepperRow(ei: EditInfo): HTMLDivElement {
         const row = document.createElement("div");
+        row.className = "editValueStepper";
         row.style.cssText = "display:flex;align-items:center;gap:2px;";
         const minus = document.createElement("button");
         minus.type = "button";
@@ -563,8 +595,12 @@ export class EditDialog extends Dialog {
     // else (models, Other Options) are opened explicitly, so they are modal like other dialogs.
     show(topOffset: number = 70): void {
         if (!(this.elm instanceof CircuitElm)) {
+            const touch = window.matchMedia("(pointer: coarse)").matches;
+            if (touch)
+                this.titleEl.setAttribute("autofocus", "");
             super.show();
-            this.focusFirstInput();
+            if (!touch)
+                this.focusFirstInput();
             return;
         }
         this.dialogEl.style.position = "fixed";

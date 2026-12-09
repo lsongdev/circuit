@@ -27,7 +27,7 @@ export class ShortcutsDialog extends Dialog {
     ui: any;
     textBoxes: HTMLInputElement[] = [];
     shortcuts: string[] = [];
-    // target each row applies to: a mainMenuItems index, -1 for run/stop, -2 for command palette
+    // target each row applies to: a mainMenuItems index, -1 for run/stop, -2 for search
     rowMenuItemIndex: number[] = [];
     okButton!: HTMLButtonElement;
 
@@ -63,18 +63,18 @@ export class ShortcutsDialog extends Dialog {
             this.rowMenuItemIndex.push(i);
         }
         let runStopShortcut = "";
-        let commandPaletteShortcut = "/";
+        let searchShortcut = "/";
         for (const [key, value] of this.sim.shortcuts) {
             if (value === CirSim.RUNSTOP_SHORTCUT_ACTION)
                 runStopShortcut = String.fromCharCode(key);
             else if (value === CirSim.COMMAND_PALETTE_SHORTCUT_ACTION)
-                commandPaletteShortcut = String.fromCharCode(key);
+                searchShortcut = String.fromCharCode(key);
         }
         rowNames.push(Locale.LS("Start/Stop Simulation"));
         rowInitialShortcuts.push(runStopShortcut);
         this.rowMenuItemIndex.push(-1);
-        rowNames.push(Locale.LS("Command Palette"));
-        rowInitialShortcuts.push(commandPaletteShortcut);
+        rowNames.push(Locale.LS("Search..."));
+        rowInitialShortcuts.push(searchShortcut);
         this.rowMenuItemIndex.push(-2); // not a mainMenuItems row; see enterPressed()
 
         const table = document.createElement("table");

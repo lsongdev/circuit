@@ -39,6 +39,7 @@ export class Toolbar {
     constructor() {
         this.element = document.createElement('div');
         this.element.className = 'toolbar';  // colors and layout: style.css
+        this.element.addEventListener('scroll', () => this.closeAllPalettes(), { passive: true });
 
         this.element.appendChild(this.createIconButton("reply",   "Undo", new MyCommand("edit", "undo")));
         this.element.appendChild(this.createIconButton("forward", "Redo", new MyCommand("edit", "redo")));
@@ -46,7 +47,6 @@ export class Toolbar {
         this.element.appendChild(this.createIconButton("copy", "Copy", new MyCommand("edit", "copy")));
         this.element.appendChild(this.createIconButton("paste", "Paste", new MyCommand("edit", "paste")));
         this.element.appendChild(this.createIconButton("clone", "Duplicate", new MyCommand("edit", "duplicate")));
-        this.element.appendChild(this.createIconButton("search", "Find Component/Command...", new MyCommand("edit", "search")));
 
         this.element.appendChild(this.createIconButton("zoom-11", "Zoom 100%", new MyCommand("zoom", "zoom100")));
         this.element.appendChild(this.createIconButton("zoom-in", "Zoom In", new MyCommand("zoom", "zoomin")));
@@ -143,52 +143,77 @@ export class Toolbar {
         return iconLabel;
     }
 
-    // Translate touch gestures on a toolbar button into the synthetic mouse events that
-    // beginToolbarDrag/toolbarDragMove/toolbarDragEnd already expect, since iOS/touch browsers
-    // don't emit real mousemove events during a touch-drag (they just pan the page instead).
-    // touchstart re-dispatches a "mousedown" on the button itself, which the existing
-    // mousedown handler picks up; touchmove/touchend dispatch "mousemove"/"mouseup" on the
-    // document so the document-level listeners (which drive the drag once it's pending)
-    // see them just like they would for a real mouse drag.
+    // In the scrolling strip, let horizontal swipes pan natively. Only a
+    // downward drag should start placing an element; taps still select a tool.
+    // Palette items and the desktop strip retain the existing touch behavior.
     private addTouchDragSupport(el: HTMLElement): void {
         let startX = 0, startY = 0, moved = false;
+        let allowPan = false, pressed = false, panning = false, tracking = false;
         const TAP_THRESHOLD = 6;
+        const emit = (target: EventTarget, type: string, x: number, y: number) =>
+            target.dispatchEvent(new MouseEvent(type, {
+                clientX: x, clientY: y, bubbles: true, cancelable: true, button: 0,
+            }));
+        const press = () => {
+            if (pressed)
+                return;
+            pressed = true;
+            emit(el, 'mouseover', startX, startY);
+            emit(el, 'mousedown', startX, startY);
+        };
+
         el.addEventListener('touchstart', (e: TouchEvent) => {
             if (e.touches.length !== 1)
                 return;
             const t = e.touches[0];
             startX = t.clientX;
             startY = t.clientY;
-            moved = false;
-            // touchmove below calls preventDefault(), which suppresses the browser's own
-            // synthetic mouseover/mousedown/click sequence for this touch -- so dispatch
-            // mouseover ourselves, otherwise hover-triggered popups (e.g. the variant
-            // palette) never appear on touch devices.
-            el.dispatchEvent(new MouseEvent('mouseover', { clientX: t.clientX, clientY: t.clientY, bubbles: true, cancelable: true }));
-            el.dispatchEvent(new MouseEvent('mousedown', { clientX: t.clientX, clientY: t.clientY, bubbles: true, cancelable: true, button: 0 }));
+            moved = pressed = panning = false;
+            tracking = true;
+            allowPan = this.element.contains(el) && UIManager.isDrawerLayout();
+            if (!allowPan)
+                press();
         }, { passive: true });
+
         el.addEventListener('touchmove', (e: TouchEvent) => {
-            if (e.touches.length !== 1)
+            if (!tracking || e.touches.length !== 1 || panning)
                 return;
-            e.preventDefault();
             const t = e.touches[0];
             const dx = t.clientX - startX, dy = t.clientY - startY;
-            if (dx*dx + dy*dy > TAP_THRESHOLD*TAP_THRESHOLD)
+            if (!moved && dx * dx + dy * dy > TAP_THRESHOLD * TAP_THRESHOLD) {
                 moved = true;
-            document.dispatchEvent(new MouseEvent('mousemove', { clientX: t.clientX, clientY: t.clientY, bubbles: true, cancelable: true }));
-        }, { passive: false });
-        el.addEventListener('touchend', (e: TouchEvent) => {
+                if (allowPan && Math.abs(dx) >= Math.abs(dy)) {
+                    panning = true;
+                    this.closeAllPalettes();
+                    return;
+                }
+            }
+            if (allowPan && !moved)
+                return;
             e.preventDefault();
-            const t = e.changedTouches[0];
-            document.dispatchEvent(new MouseEvent('mouseup', { clientX: t.clientX, clientY: t.clientY, bubbles: true, cancelable: true }));
-            // preventDefault() suppressed the browser's own synthetic click for this tap,
-            // so re-create it ourselves when the touch didn't turn into a drag.
-            if (!moved)
-                el.dispatchEvent(new MouseEvent('click', { clientX: t.clientX, clientY: t.clientY, bubbles: true, cancelable: true }));
+            press();
+            emit(document, 'mousemove', t.clientX, t.clientY);
         }, { passive: false });
-        el.addEventListener('touchcancel', (e: TouchEvent) => {
+
+        el.addEventListener('touchend', (e: TouchEvent) => {
+            if (!tracking)
+                return;
+            tracking = false;
+            // Prevent a synthetic click from choosing a tool after a swipe.
+            e.preventDefault();
+            if (panning)
+                return;
             const t = e.changedTouches[0];
-            document.dispatchEvent(new MouseEvent('mouseup', { clientX: t.clientX, clientY: t.clientY, bubbles: true, cancelable: true }));
+            press();
+            emit(document, 'mouseup', t.clientX, t.clientY);
+            if (!moved)
+                emit(el, 'click', t.clientX, t.clientY);
+        }, { passive: false });
+
+        el.addEventListener('touchcancel', () => {
+            tracking = false;
+            if (pressed)
+                UIManager.theUI.mouse.cancelToolbarDrag();
         }, { passive: true });
     }
 
@@ -328,7 +353,11 @@ export class Toolbar {
 
             // Position the palette relative to the icon label
             const rect = iconLabel.getBoundingClientRect();
-            const leftOffset = rect.left + window.scrollX - 12;
+            const rawLeft = rect.left - 12;
+            const left = UIManager.isDrawerLayout()
+                ? Math.max(0, Math.min(rawLeft, window.innerWidth - paletteContainer.offsetWidth))
+                : rawLeft;
+            const leftOffset = left + window.scrollX;
             const topOffset = rect.top + window.scrollY + iconLabel.offsetHeight - 2;
             paletteContainer.style.left = leftOffset + 'px';
             paletteContainer.style.top = topOffset + 'px';

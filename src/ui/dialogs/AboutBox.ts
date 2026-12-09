@@ -18,40 +18,48 @@
 */
 
 import { Dialog } from "../components/Dialog";
+import { Locale } from "../Locale";
 import { moduleBaseURL } from "../../ModuleBase";
+import aboutMarkup from "../../../docs/help/about.html?raw";
 
 export class AboutBox extends Dialog {
-
     constructor(version: string) {
         super();
+        this.dialogEl.classList.add("responsiveDialog", "aboutDialog");
+        this.allowBackdropDismiss();
 
-        // Add versionString variable to SessionStorage for iFrame in AboutBox
-        sessionStorage.setItem("versionString", version);
+        const title = document.createElement("h3");
+        title.id = "circuit-about-title";
+        title.textContent = Locale.LS("About...");
+        title.tabIndex = -1;
+        title.setAttribute("autofocus", "");
+        this.dialogEl.setAttribute("aria-labelledby", title.id);
 
-        const vp = document.createElement("div");
-        vp.style.width = "400px";
-        this.dialogEl.appendChild(vp);
+        // Reuse the bundled credits/license document, but render only its content
+        // in the dialog so it inherits the site's theme and responsive layout.
+        const about = new DOMParser().parseFromString(aboutMarkup, "text/html").body.querySelector("div")!;
+        about.className = "dialogBody";
+        about.querySelector(".ver")!.textContent = version;
+        for (const paragraph of about.querySelectorAll("p[style]"))
+            paragraph.removeAttribute("style");
 
-        const iframe = document.createElement("iframe");
-        // The build copies about.html alongside the bundle, so find it relative
-        // to the script like circuits/ and locale/.  The dev server serves
-        // modules from the root, but about.html stays at circuitjs/about.html.
-        iframe.src = import.meta.env.DEV ? "circuitjs/about.html" : moduleBaseURL + "about.html";
-        iframe.width = "400";
-        iframe.height = "430";
-        iframe.scrolling = "auto";
-        iframe.frameBorder = "0";
-        vp.appendChild(iframe);
+        const aboutURL = import.meta.env.DEV
+            ? new URL("circuitjs/about.html", moduleBaseURL)
+            : new URL("about.html", moduleBaseURL);
+        for (const link of about.querySelectorAll<HTMLAnchorElement>("a[href]")) {
+            link.href = new URL(link.getAttribute("href")!, aboutURL).href;
+            link.target = "_blank";
+            link.rel = "noopener";
+        }
 
-        vp.appendChild(document.createElement("br"));
-
-        const okButton = document.createElement("button");
-        okButton.textContent = "OK";
-        okButton.onclick = () => this.closeDialog();
-        vp.appendChild(okButton);
-
+        const actions = document.createElement("div");
+        actions.className = "dialogActions";
+        const ok = document.createElement("button");
+        ok.textContent = Locale.LS("OK");
+        ok.onclick = () => this.closeDialog();
+        actions.appendChild(ok);
+        this.dialogEl.append(title, about, actions);
         this.show();
     }
 }
-
 (window as any).AboutBox = AboutBox;

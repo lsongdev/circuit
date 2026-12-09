@@ -17,9 +17,9 @@
     along with CircuitJS1.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+import { CommandPaletteHistory } from "./CommandPaletteHistory";
 import { CirSim } from "../../core/CirSim";
 import { Locale } from "../Locale";
-import { CommandPalette } from "./CommandPalette";
 import { CommandPaletteRegistry, PaletteCommand } from "./CommandPaletteRegistry";
 import { SearchScopeSetting, ScopeFilterButton } from "./SearchScope";
 import type { SearchScope } from "./SearchScope";
@@ -29,11 +29,7 @@ import type { SearchScope } from "./SearchScope";
 // Draw -> submenu -> item. Enter or a click runs the selected entry.
 //
 // A filter button inside the field picks what is searched: everything
-// (default), components only, menu actions, or the example circuits. The
-// choice is shared with the command palette (see SearchScope). The
-// entries come from CommandPaletteRegistry, i.e. the same ones the command
-// palette uses, so labels, translations and keywords stay in sync with the
-// menus automatically.
+// (default), components only, menu actions, or the example circuits.
 export class ComponentSearch {
     private app: CirSim;
     private root: HTMLDivElement;
@@ -79,7 +75,6 @@ export class ComponentSearch {
         parent.appendChild(this.root);
 
         this.applyScope(SearchScopeSetting.get());
-        // The palette's funnel changes the same setting.
         SearchScopeSetting.subscribe((s) => this.applyScope(s));
 
         this.filter.button.addEventListener("click", () => {
@@ -102,12 +97,12 @@ export class ComponentSearch {
     private applyScope(scope: SearchScope): void {
         let placeholder = Locale.LS(SearchScopeSetting.info(scope).placeholder);
         this.input.setAttribute("aria-label", placeholder);
-        // Mention the "/" shortcut for the full search (command palette),
+        // Mention the "/" shortcut to focus the search,
         // unless the user bound "/" to something else or there's no keyboard.
         const bound = this.app.shortcuts != null ? this.app.shortcuts.get(47) : null;
-        const slashOpensPalette = bound == null || bound === CirSim.COMMAND_PALETTE_SHORTCUT_ACTION;
+        const slashFocusesSearch = bound == null || bound === CirSim.COMMAND_PALETTE_SHORTCUT_ACTION;
         const touchOnly = window.matchMedia != null && window.matchMedia("(pointer: coarse)").matches;
-        if (slashOpensPalette && !touchOnly)
+        if (slashFocusesSearch && !touchOnly)
             placeholder += "  " + Locale.LS("(or press /)");
         this.input.placeholder = placeholder;
     }
@@ -162,7 +157,7 @@ export class ComponentSearch {
                 // Hundreds of circuits: wait for a couple of characters, like the palette.
                 const circuits = (query.length >= CommandPaletteRegistry.MIN_CIRCUIT_QUERY_LEN)
                     ? CommandPaletteRegistry.searchCircuits(query, ComponentSearch.MAX_ALL_CIRCUITS) : [];
-                sections.push({ title: "Circuits", cmds: circuits });
+                sections.push({ title: "Examples", cmds: circuits });
                 break;
             }
         }
@@ -255,7 +250,11 @@ export class ComponentSearch {
             return;
         const cmd = this.results[index];
         this.clear();
-        CommandPalette.execute(cmd);
+        if (cmd.custom != null)
+            cmd.custom.execute();
+        else
+            this.app.commands.menuPerformed(cmd.menu!, cmd.item!);
+        CommandPaletteHistory.record(cmd.id);
     }
 
     private clear(): void {

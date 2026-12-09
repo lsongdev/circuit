@@ -34,3 +34,32 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 
         await expect.poll(() => page.evaluate(() => (window as any).__app.simRunning)).toBe(false);
     });
 }
+
+test.describe("phone editing toolbar", () => {
+    test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+    test("is visible and swipes without selecting a component", async ({ page, context }) => {
+        await page.goto("./?uitest=1&running=false");
+        await page.waitForFunction(() => (window as any).__app?.mouse != null);
+        const strip = page.locator(".mainToolbar");
+        const resistor = strip.locator('[title="Add Resistor"]');
+        await expect(resistor).toBeVisible();
+        await expect.poll(() => strip.evaluate(el => el.scrollWidth > el.clientWidth)).toBe(true);
+
+        await resistor.evaluate(el => el.scrollIntoView({ inline: "center", block: "nearest" }));
+        const box = (await resistor.boundingBox())!;
+        const y = Math.round(box.y + box.height / 2);
+        const x = Math.round(box.x + box.width / 2);
+        const before = await strip.evaluate(el => el.scrollLeft);
+        const activeBefore = await strip.locator(".toolbarButton.active").count();
+        const touch = await context.newCDPSession(page);
+        await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+        for (let dx = 15; dx <= 120; dx += 15)
+            await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: x - dx, y }] });
+        await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+        await expect.poll(() => strip.evaluate(el => el.scrollLeft)).toBeGreaterThan(before);
+        await expect(strip.locator(".toolbarButton.active")).toHaveCount(activeBefore);
+        await resistor.tap();
+        await expect(resistor).toHaveClass(/\bactive\b/);
+    });
+});

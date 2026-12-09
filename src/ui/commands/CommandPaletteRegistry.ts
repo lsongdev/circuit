@@ -252,7 +252,6 @@ export class CommandPaletteRegistry {
         CommandPaletteRegistry.add("edit:paste", "Paste", "Edit", "paste " + cm + "V", "edit", "paste");
         CommandPaletteRegistry.add("edit:duplicate", "Duplicate", "Edit", "duplicate clone " + cm + "D", "edit", "duplicate");
         CommandPaletteRegistry.add("edit:selectAll", "Select All", "Edit", "select all " + cm + "A", "edit", "selectAll");
-        CommandPaletteRegistry.add("edit:search", "Find Component/Command...", "Edit", "find component search command palette /", "edit", "search");
         CommandPaletteRegistry.add("edit:centercircuit", Locale.weAreInUS(false) ? "Center Circuit" : "Centre Circuit", "Edit", "center centre fit", "edit", "centercircuit");
         CommandPaletteRegistry.add("zoom:zoom100", "Zoom 100%", "View", "zoom reset 0", "zoom", "zoom100");
         CommandPaletteRegistry.add("zoom:zoomin", "Zoom In", "View", "zoom in +", "zoom", "zoomin");
@@ -343,7 +342,7 @@ export class CommandPaletteRegistry {
         });
 
         CommandPaletteRegistry.add("options:shortcuts", "Shortcuts...", "Options", "keyboard shortcuts keys", "options", "shortcuts");
-        CommandPaletteRegistry.add("options:other", "Other Options...", "Options", "options settings preferences", "options", "other");
+        CommandPaletteRegistry.add("options:other", "Settings", "Options", "options settings preferences", "options", "other");
         if (CirSim.isElectron())
             CommandPaletteRegistry.add("options:devtools", "Toggle Dev Tools", "Options", "developer tools debug", "options", "devtools");
     }
