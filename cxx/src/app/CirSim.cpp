@@ -246,7 +246,8 @@ void CirSim::createMenus() {
     redoItem->setShortcuts({QKeySequence(Qt::CTRL | Qt::Key_Y), QKeySequence::Redo});
     edit->addSeparator();
     cutItem = addEditItem("Cut", QKeySequence::Cut, [this] { doCut(keyMenuElm()); });
-    copyItem = addEditItem("Copy", QKeySequence::Copy, [this] { doCopy(keyMenuElm()); });
+    // copying doesn't change anything, so it's allowed (e.g. when viewing a subcircuit)
+    copyItem = addEditItem("Copy", QKeySequence::Copy, [this] { doCopy(keyMenuElm()); }, false);
     pasteItem = addEditItem("Paste", QKeySequence::Paste, [this] { doPaste(); });
     addEditItem("Duplicate", QKeySequence(Qt::CTRL | Qt::Key_D), [this] { doDuplicate(keyMenuElm()); });
     edit->addSeparator();
@@ -366,7 +367,6 @@ void CirSim::createMenus() {
             CircuitElm::currentColor = options.conventionalCurrent ? Color::yellow : Color::cyan;
     });
     addToggle("Disable Editing", options.noEdit);
-    addToggle("Edit Values With Mouse Wheel", options.mouseWheelEdit, "mouseWheelEdit");
     connect(opts, &QMenu::aboutToShow, this, [optToggles] {
         for (auto &[a, flag] : optToggles)
             a->setChecked(*flag);
@@ -855,7 +855,7 @@ void CirSim::loadOptions() {
     options.showOhm = getOptionFromStorage("showOhm", false);
     options.printable = getOptionFromStorage("whiteBackground", false);
     options.conventionalCurrent = getOptionFromStorage("conventionalCurrent", true);
-    options.mouseWheelEdit = getOptionFromStorage("mouseWheelEdit", true);
+    options.mouseWheelEdit = getOptionFromStorage("mouseWheelEdit", false);
     options.crossHair = getOptionFromStorage("crossHair", false);
     showPropsOnCreate = getOptionFromStorage("showPropsOnCreate", false);
     showPropsOnClick = getOptionFromStorage("showPropsOnClick", true);
@@ -930,7 +930,10 @@ void CirSim::runBatch(PerfMonitor *perfmon, bool run) {
         stop();
     }
 
-    if (sim->needsStamp && simRunning) {
+    bool stampViewed = stampViewedList && didAnalyze;
+    if (didAnalyze)
+        stampViewedList = false;
+    if (sim->needsStamp && (simRunning || stampViewed)) {
         start("stampCircuit()");
         try {
             sim->preStampAndStampCircuit();

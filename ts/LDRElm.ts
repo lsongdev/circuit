@@ -12,7 +12,7 @@ import { Graphics } from "./Graphics";
 import { Locale } from "./Locale";
 import { CustomLogicModel } from "./CustomLogicModel";
 import { StringTokenizer } from "./StringTokenizer";
-import { Scrollbar } from "./UIManager";
+import { Scrollbar } from "./Scrollbar";
 import { parseFloatStrict } from "./NumberParse";
 
 export class LDRElm extends CircuitElm {
@@ -46,7 +46,9 @@ export class LDRElm extends CircuitElm {
 
     dumpXml(doc: Document, elem: Element): void {
         super.dumpXml(doc, elem);
-        CircuitXMLSerializer.dumpAttr(elem, "ps", this.position);
+        // (moving the slider doesn't count as modifying the circuit)
+        if (!CircuitXMLSerializer.comparing)
+            CircuitXMLSerializer.dumpAttr(elem, "ps", this.position);
         CircuitXMLSerializer.dumpAttr(elem, "st", this.sliderText);
     }
 
