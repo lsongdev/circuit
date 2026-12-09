@@ -28,6 +28,10 @@ cp -r "$DIR/dist/." site
     rm -f "$f.bak"
   done
 
+  # The Markdown About page also links to the font license.
+  sed -i.bak "s#circuitjs/font/#circuitjs$num/font/#g" docs/help/about.html
+  rm -f docs/help/about.html.bak
+
   # ui/dialogs/AboutBox.ts's compiled chunk also hardcodes "circuitjs/about.html" as a
   # plain string literal (survives minification), for the same reason.
   for f in "circuitjs$num"/*.js; do

@@ -5,6 +5,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { CodeSplittingNameFunction } from 'rolldown'
+import { documentation } from './scripts/documentation'
 
 // Preserve old shared circuit URLs in development; production has a built alias.
 function serveCompatibilityEntry(): Plugin {
@@ -67,10 +68,7 @@ const runtimeResources = [
   { source: 'src/locales', dev: 'locale', output: assetsDir + '/locale', directory: true },
   { source: 'src/assets/images', dev: 'images', output: assetsDir + '/images', directory: true },
   { source: 'src/assets/font', dev: assetsDir + '/font', output: assetsDir + '/font', directory: true },
-  { source: 'docs/help/about.html', dev: assetsDir + '/about.html', output: assetsDir + '/about.html' },
   { source: 'docs/help/doc', dev: 'doc', output: 'doc', directory: true },
-  ...['customlogic.html', 'customfunction.html', 'customtransformer.html', 'diodecalc.html', 'subcircuits.html']
-    .map(name => ({ source: 'docs/help/' + name, dev: name, output: name })),
   { source: 'examples/jsinterface.html', dev: 'jsinterface.html', output: 'jsinterface.html' },
   ...['iframe.html', 'manifest.json', 'icon128.png', 'icon512.png', 'icon1024.png']
     .map(name => ({ source: 'public/' + name, dev: name, output: name })),
@@ -169,7 +167,12 @@ function startupChunk(): CodeSplittingNameFunction {
 
 export default defineConfig({
   base: './',
-  plugins: [serveCompatibilityEntry(), serveTestDirs(), runtimeAssets()],
+  plugins: [
+    serveCompatibilityEntry(),
+    serveTestDirs(),
+    documentation(path.dirname(fileURLToPath(import.meta.url)), assetsDir, runtimeResources),
+    runtimeAssets(),
+  ],
   server: {
     port: 5173,
     host: true,
@@ -180,7 +183,7 @@ export default defineConfig({
     copyPublicDir: false,
     rolldownOptions: {
       // index.html is the only page with app code. The other static
-      // pages are copied by copyPublicAssets().
+      // pages are generated or copied by the plugins above.
       input: {
         index: 'index.html',
       },

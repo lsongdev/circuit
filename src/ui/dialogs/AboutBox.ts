@@ -20,7 +20,7 @@
 import { Dialog } from "../components/Dialog";
 import { Locale } from "../Locale";
 import { moduleBaseURL } from "../../ModuleBase";
-import aboutMarkup from "../../../docs/help/about.html?raw";
+import aboutMarkup from "virtual:circuit-about";
 
 export class AboutBox extends Dialog {
     constructor(version: string) {
@@ -37,11 +37,10 @@ export class AboutBox extends Dialog {
 
         // Reuse the bundled credits/license document, but render only its content
         // in the dialog so it inherits the site's theme and responsive layout.
-        const about = new DOMParser().parseFromString(aboutMarkup, "text/html").body.querySelector("div")!;
+        const about = document.createElement("div");
+        about.innerHTML = aboutMarkup;
         about.className = "dialogBody";
         about.querySelector(".ver")!.textContent = version;
-        for (const paragraph of about.querySelectorAll("p[style]"))
-            paragraph.removeAttribute("style");
 
         const aboutURL = import.meta.env.DEV
             ? new URL("circuitjs/about.html", moduleBaseURL)
