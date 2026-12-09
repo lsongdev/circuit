@@ -282,6 +282,8 @@ export class UIManager {
     verticalPanel: HTMLElement;
     canvasWrapper: HTMLElement;
     buttonPanel: HTMLElement;
+    private showSimulationControls = true;
+    private settingsButton: HTMLButtonElement;
     mainMenuItems: CheckboxMenuItem[] = [];
     mainMenuItemNames: string[] = [];
     sidePanelCheckboxLabel: HTMLElement;
@@ -400,34 +402,21 @@ export class UIManager {
 
         this.menus.recoverItem.setEnabled(this.app.recovery != null);
 
-        const width = window.innerWidth;
-        UIManager.VERTICALPANELWIDTH = Math.floor(width / 5);
-        if (UIManager.VERTICALPANELWIDTH > 166) UIManager.VERTICALPANELWIDTH = 166;
-        if (UIManager.VERTICALPANELWIDTH < 128) UIManager.VERTICALPANELWIDTH = 128;
-        // a width the user dragged the sidebar to before wins over that
-        try {
-            const stored = parseInt(localStorage.getItem("sidebarWidth") ?? "", 10);
-            if (stored > 0)
-                UIManager.VERTICALPANELWIDTH = UIManager.clampSidebarWidth(stored);
-        } catch (e) {}
-        // the touch layout sizes the collapsed sidebar from this value; its contents (sliders,
-        // labels) are laid out for exactly this width
-        document.documentElement.style.setProperty('--vpanel-width', UIManager.VERTICALPANELWIDTH + 'px');
-
+        // Keep the existing widgets and their APIs, but host them in a popup.
+        this.showSimulationControls = !hideSidebar;
+        UIManager.VERTICALPANELWIDTH = 280; // initial slider width; measured on open
         this.verticalPanel = document.createElement('div');
-        this.verticalPanel.className = 'verticalPanel';
+        this.verticalPanel.className = 'verticalPanel simulationSettings';
         this.verticalPanel.id = 'painel';
+        this.verticalPanel.setAttribute('role', 'region');
+        this.verticalPanel.setAttribute('aria-label', Locale.LS("Simulation Settings"));
         this.verticalPanel.style.cssText =
-            `position:absolute;top:${UIManager.MENUBARHEIGHT}px;right:0;bottom:0;width:${UIManager.VERTICALPANELWIDTH}px;overflow-x:hidden;overflow-y:auto;`;
-
-        // mobile hamburger-style checkbox toggles for sidebar and top panel
-        const sidePanelCheckbox = document.createElement('input');
-        sidePanelCheckbox.type = 'checkbox';
-        sidePanelCheckbox.id = 'trigger';
-        sidePanelCheckbox.className = 'trigger';
+            'position:absolute;left:8px;top:70px;max-height:calc(100% - 78px);overflow:auto;display:none;' +
+            'z-index:150;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);' +
+            'box-shadow:var(--shadow);padding:12px;box-sizing:border-box;transition:none;';
+        this.verticalPanel.style.setProperty('width', 'min(304px, calc(100% - 16px))', 'important');
+        // Retain the legacy field for callers; it is no longer part of the layout.
         this.sidePanelCheckboxLabel = document.createElement('label');
-        this.sidePanelCheckboxLabel.className = 'triggerLabel';
-        this.sidePanelCheckboxLabel.setAttribute('for', 'trigger');
 
         const topPanelCheckbox = document.createElement('input');
         topPanelCheckbox.type = 'checkbox';
@@ -439,9 +428,9 @@ export class UIManager {
         // the collapsed layout shows a labelled button instead of a bare burger glyph
         topPanelCheckboxLabel.textContent = Locale.LS("Menu");
 
-        // Reset and Run/Stop: side by side if there's room (layout: .sidebarButtons in style.css)
         this.buttonPanel = document.createElement('div');
-        this.buttonPanel.className = 'sidebarButtons';
+        this.buttonPanel.className = 'simulationControls';
+        this.buttonPanel.style.cssText = 'display:flex;align-items:center;flex:0 0 auto;gap:3px;padding:0 6px 0 2px;margin-right:4px;border-right:1px solid var(--border);';
 
         this.menus.pasteItem.setEnabled(false);
 
@@ -523,9 +512,8 @@ export class UIManager {
         this.toolbar = new Toolbar();
         this.toolbar.setEuroResistors(euroSetting);
         const menuBar = this.menus.menuBar;
-        const vpw = hideSidebar ? 0 : UIManager.VERTICALPANELWIDTH;
+        const vpw = 0;
         const mbh = this.hideMenu ? 0 : UIManager.MENUBARHEIGHT;
-        if (hideSidebar) UIManager.VERTICALPANELWIDTH = 0;
 
         if (!this.hideMenu) {
             menuBar.style.cssText = `position:absolute;left:0;top:0;right:0;height:${UIManager.MENUBARHEIGHT}px;`;
@@ -534,14 +522,9 @@ export class UIManager {
             this.componentSearch = new ComponentSearch(this.app, menuBar);
         }
 
-        // sidebar: right strip from below menu bar to bottom
-        if (!hideSidebar) {
-            this.layoutPanel.appendChild(sidePanelCheckbox);
-            this.layoutPanel.appendChild(this.sidePanelCheckboxLabel);
-            this.layoutPanel.appendChild(this.verticalPanel);
-        }
-
-        // toolbar: left of sidebar, below menu bar
+        // The simulation settings popup overlays the canvas only when requested.
+        this.layoutPanel.appendChild(this.verticalPanel);
+        this.toolbar.element.prepend(this.buttonPanel);
         this.toolbar.element.classList.add('mainToolbar');
         this.toolbar.element.style.position = 'absolute';
         this.toolbar.element.style.left = '0';
@@ -558,22 +541,6 @@ export class UIManager {
             `position:absolute;top:${mbh + UIManager.TOOLBARHEIGHT}px;right:${vpw}px;bottom:0;left:0;overflow:hidden;`;
         this.layoutPanel.appendChild(this.canvasWrapper);
 
-        if (!hideSidebar) {
-            this.createSidebarResizer();
-            // On a big screen the sidebar was hidden by dragging its edge; its tab brings it
-            // back docked. (In the phone layout the tab opens it as a drawer over the canvas.)
-            sidePanelCheckbox.addEventListener('change', () => {
-                if (this.sidebarCollapsed && !UIManager.isDrawerLayout()) {
-                    sidePanelCheckbox.checked = false;
-                    this.setSidebarCollapsed(false);
-                }
-            });
-            try {
-                if (localStorage.getItem("sidebarCollapsed") === "true")
-                    this.setSidebarCollapsed(true, false);
-            } catch (e) {}
-        }
-
         document.body.appendChild(this.layoutPanel);
 
         this.cv = document.createElement('canvas');
@@ -581,9 +548,7 @@ export class UIManager {
         this.canvasWrapper.appendChild(this.cv);
 
         window.addEventListener('resize', () => {
-            // a sidebar dragged wide may not fit a smaller window
-            if (this.sidebarResizer && UIManager.clampSidebarWidth(UIManager.VERTICALPANELWIDTH) !== UIManager.VERTICALPANELWIDTH)
-                this.setSidebarWidth(UIManager.VERTICALPANELWIDTH);
+            if (this.verticalPanel.style.display !== 'none') Scrollbar.redrawAll();
             // canvas hasn't been laid out yet, so we can't recenter here
             this.lastResizeTime = Date.now();
             this.repaint();
@@ -596,19 +561,41 @@ export class UIManager {
         document.body.appendChild(this.subcircuitBar.element);
 
         this.setToolbar(); // calls setCanvasSize()
-        this.verticalPanel.appendChild(this.buttonPanel);
 
-        this.resetButton = document.createElement('button');
-        this.resetButton.textContent = Locale.LS("Reset");
-        this.resetButton.className = 'topButton';
+        this.runStopButton = this.createSimulationButton("Run", "");
+        this.runStopButton.addEventListener('click', () => this.setSimRunning(!this.simIsRunning()));
+        this.updateRunStopButton(this.simIsRunning());
+        this.buttonPanel.appendChild(this.runStopButton);
+
+        this.resetButton = this.createSimulationButton("Reset",
+            '<path d="M3 12a9 9 0 1 1 3 6.7M3 12V5m0 7h7"/>');
         this.resetButton.addEventListener('click', () => this.resetAction());
         this.buttonPanel.appendChild(this.resetButton);
 
-        this.runStopButton = document.createElement('button');
-        this.runStopButton.innerHTML = '<strong>RUN</strong>&nbsp;/&nbsp;Stop';
-        this.runStopButton.className = 'topButton';
-        this.runStopButton.addEventListener('click', () => this.setSimRunning(!this.simIsRunning()));
-        this.buttonPanel.appendChild(this.runStopButton);
+        this.settingsButton = this.createSimulationButton("Simulation Settings",
+            '<path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="3" fill="var(--bg-chrome)"/><circle cx="15" cy="17" r="3" fill="var(--bg-chrome)"/>');
+        this.settingsButton.setAttribute('aria-expanded', 'false');
+        this.settingsButton.setAttribute('aria-controls', this.verticalPanel.id);
+        this.buttonPanel.appendChild(this.settingsButton);
+        const showSettings = (open: boolean) => {
+            this.verticalPanel.style.display = open ? 'flex' : 'none';
+            this.settingsButton.setAttribute('aria-expanded', String(open));
+            this.settingsButton.classList.toggle('active', open);
+            if (open) Scrollbar.redrawAll();
+        };
+        this.settingsButton.addEventListener('click', () => showSettings(this.verticalPanel.style.display === 'none'));
+        document.addEventListener('pointerdown', e => {
+            const target = e.target;
+            if (target instanceof Node && !this.verticalPanel.contains(target) && !this.settingsButton.contains(target))
+                showSettings(false);
+        }, true);
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape' && this.verticalPanel.style.display !== 'none') {
+                showSettings(false);
+                e.preventDefault();
+                e.stopPropagation();
+            }
+        }, true);
 
         // keep Reset and Run/Stop from taking keyboard focus, so a later
         // space/enter keypress doesn't trigger them again
@@ -681,11 +668,7 @@ export class UIManager {
         this.titleLabel.textContent = "Label";
         this.verticalPanel.appendChild(this.titleLabel);
 
-        this.iFrame = document.createElement('iframe');
-        this.iFrame.src = 'iframe.html';
-        this.iFrame.style.width = '100%';   // height: style.css (the rest of the sidebar)
-        this.iFrame.scrolling = 'no';
-        this.verticalPanel.appendChild(this.iFrame);
+        // The legacy iframe.html is empty; keep circuit-specific widgets in the popup.
 
         this.setGrid();
 
@@ -721,9 +704,7 @@ export class UIManager {
         let expectedWidth  = window.innerWidth;
         let expectedHeight = window.innerHeight;
         expectedHeight -= (this.hideMenu ? 0 : UIManager.MENUBARHEIGHT);
-        if (!this.app.isMobile(this.sidePanelCheckboxLabel))
-            expectedWidth -= UIManager.VERTICALPANELWIDTH;
-        if (this.menus.toolbarCheckItem.getState())
+        if (this.isToolbarVisible())
             expectedHeight -= UIManager.TOOLBARHEIGHT;
         expectedWidth  = Math.max(expectedWidth,  0);
         expectedHeight = Math.max(expectedHeight, 0);
@@ -737,9 +718,7 @@ export class UIManager {
         let height = window.innerHeight;
         height -= (this.hideMenu ? 0 : UIManager.MENUBARHEIGHT);
 
-        if (!this.app.isMobile(this.sidePanelCheckboxLabel))
-            width -= UIManager.VERTICALPANELWIDTH;
-        if (this.menus.toolbarCheckItem.getState())
+        if (this.isToolbarVisible())
             height -= UIManager.TOOLBARHEIGHT;
 
         width  = Math.max(width,  0);
@@ -760,7 +739,7 @@ export class UIManager {
 
         if (this.subcircuitBar) {
             const barTop = (this.hideMenu ? 0 : UIManager.MENUBARHEIGHT) +
-                (this.menus.toolbarCheckItem.getState() ? UIManager.TOOLBARHEIGHT : 0);
+                (this.isToolbarVisible() ? UIManager.TOOLBARHEIGHT : 0);
             this.subcircuitBar.updatePosition(0, barTop, width);
         }
 
@@ -850,6 +829,31 @@ export class UIManager {
         }
     }
 
+    private createSimulationButton(label: string, icon: string): HTMLButtonElement {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'toolbarButton simulationButton';
+        button.style.cssText = 'display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;padding:3px;margin:0;background:transparent;border:0;color:var(--text);touch-action:manipulation;';
+        button.title = Locale.LS(label);
+        button.setAttribute('aria-label', button.title);
+        button.innerHTML = this.simulationIcon(icon);
+        return button;
+    }
+
+    private simulationIcon(path: string): string {
+        return '<svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + path + '</svg>';
+    }
+
+    private updateRunStopButton(running: boolean): void {
+        const label = Locale.LS(running ? "Stop" : "Run");
+        this.runStopButton.title = label;
+        this.runStopButton.setAttribute('aria-label', label);
+        this.runStopButton.innerHTML = this.simulationIcon(running ?
+            '<path d="M9 5v14M15 5v14" stroke-width="3"/>' :
+            '<path d="M8 5l12 7-12 7z" fill="currentColor"/>');
+        this.runStopButton.style.color = running ? 'var(--accent)' : 'var(--text)';
+    }
+
     // ---- Sim Running ----
 
     setSimRunning(s: boolean): void {
@@ -857,13 +861,11 @@ export class UIManager {
             if (this.app.stopMessage != null)
                 return;
             this.app.simRunning = true;
-            this.runStopButton.innerHTML = '<strong>RUN</strong>&nbsp;/&nbsp;Stop';
-            this.runStopButton.className = 'topButton';
+            this.updateRunStopButton(true);
             this.app.timer.scheduleRepeating(this.app.FASTTIMER);
         } else {
             this.app.simRunning = false;
-            this.runStopButton.innerHTML = 'Run&nbsp;/&nbsp;<strong>STOP</strong>';
-            this.runStopButton.className = 'topButton-red';
+            this.updateRunStopButton(false);
             this.app.timer.cancel();
             this.repaint();
         }
@@ -1497,13 +1499,25 @@ export class UIManager {
         });
     }
 
+    private isToolbarVisible(): boolean {
+        return this.showSimulationControls || this.menus.toolbarCheckItem.getState();
+    }
+
     setToolbar(): void {
-        const showing = this.menus.toolbarCheckItem.getState();
+        const showing = this.isToolbarVisible();
         this.toolbar.element.style.display = showing ? 'flex' : 'none';
+        for (const child of Array.from(this.toolbar.element.children) as HTMLElement[]) {
+            if (child === this.buttonPanel)
+                child.style.display = this.showSimulationControls ? 'flex' : 'none';
+            else
+                child.style.display = this.menus.toolbarCheckItem.getState() ? '' : 'none';
+        }
         if (this.canvasWrapper) {
             const mbh = this.hideMenu ? 0 : UIManager.MENUBARHEIGHT;
             const tbh = showing ? UIManager.TOOLBARHEIGHT : 0;
             this.canvasWrapper.style.top = (mbh + tbh) + 'px';
+            this.verticalPanel.style.top = (mbh + tbh + 8) + 'px';
+            this.verticalPanel.style.maxHeight = `calc(100% - ${mbh + tbh + 16}px)`;
         }
         this.setCanvasSize();
     }
