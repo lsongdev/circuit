@@ -23,11 +23,11 @@ Thanks to: Edward Calver for 15 new components and other improvements; Rodrigo H
 | Directory | Purpose |
 | --- | --- |
 | `src/` | TypeScript simulator and colocated unit tests |
-| `public/` | Web runtime assets, circuits and translations |
+| `public/` | PWA manifest, app icons and compatibility shell |
 | `tests/` | Circuit fixtures, regression tests and browser UI tests |
 | `scripts/` | Development, packaging and translation tools |
 | `docs/` | Architecture and historical reference documentation |
-| `examples/` | Optional integration examples |
+| `examples/` | Built-in circuits, circuit index and integration examples |
 | `platforms/` | Electron and native C++ desktop implementations |
 
 The main entry point is [index.html](https://lsong.org/circuit/index.html), also served at the directory URL. Historical `circuitjs.html` links remain compatible, including their query parameters and fragments.
@@ -47,6 +47,8 @@ The main entry point is [index.html](https://lsong.org/circuit/index.html), also
 Component implementations in `src/elements/` are grouped into `passive`, `wiring`, `sources`, `semiconductors`, `analog`, `digital`, `switches`, `measurements`, `graphics`, `electromechanical`, `subcircuits`, and shared `base` classes. `CircuitElm`, `ElementFactory`, and `registerElements` remain at the elements root. The UI is organized into `components`, `dialogs`, `commands`, and `layout`, with its manager and locale entry at the UI root.
 
 The numerical `SimulationManager` consumes the `SimulationHost` contract rather than `CirSim` or `UIManager`. `SimulationHostAdapter` is the transitional bridge for the existing browser application and headless harnesses. Scheduling, error presentation and lifecycle callbacks cross this boundary. The element classes still share legacy application state; the entire circuit model is not yet independently instantiable.
+
+Runtime resources are organized in `src/assets/` (fonts and images), `src/locales/` (translations), `docs/help/` (help pages), and `examples/` (circuits and their `setuplist.txt`). The Vite runtime resource manifest maps these source paths to their existing served and built URLs.
 
 The unit tests remain next to the modules they cover. The application entry remains `src/main.ts`, with `src/ModuleBase.ts` kept at the source root for development asset resolution.
 
@@ -125,7 +127,7 @@ site/
 
 Copy everything under `site/` to your web server. Running `./scripts/dist.sh` again with a different version number produces an independent deployment with its own file names and cache, so old versions keep working at their own `circuitjsNUM.html` URL alongside a newly deployed one.
 
-* Customize the "iframe.html" file to include any branding you want in the right hand panel of the application.
+* The empty `iframe.html` is retained for compatibility; the former sidebar no longer embeds it.
 * The optional file "shortrelay.php" (found in `examples/`, not produced by the build) is a server-side script to act as a relay to a URL shortening service to avoid cross-origin problems with a purely client solution. Copy it alongside `circuitjsNUM.html` if you want the "Create short URL" feature; otherwise it's simply unused. You may want to customize it for your site.
 * If you wish to enable dropbox loading and saving, a dropbox API app-key is needed. This should be added as a script tag in `index.html` before building. If this is not included the relevant features will be disabled.
 
@@ -208,7 +210,7 @@ You can add query parameters to link to change the applications startup behaviou
 .../index.html?mouseMode=<item> // set the initial mouse mode.  can also initially perform other UI actions, such as opening the 'about' menu, running 'importfromlocalfile', etc.
 .../index.html?hideInfoBox=<true|false>
 ```
-The simulator can also interface with your javascript code.  See [public/jsinterface.html](http://www.falstad.com/circuit/jsinterface.html) for an example.
+The simulator can also interface with your javascript code.  See [examples/jsinterface.html](http://www.falstad.com/circuit/jsinterface.html) for an example.
 
 ## Running the tests
 
@@ -238,7 +240,7 @@ recorded) and passes if its scopes show the same thing again. The tests are in
 [`tests/regression/`](tests/regression):
 
 - `tests/regression/gen/tests.txt` lists the generated ones (several hundred, made from the
-  example circuits in `public/circuits/` and the test circuits in `tests/fixtures/`); it's
+  example circuits in `examples/circuits/` and the test circuits in `tests/fixtures/`); it's
   rewritten whenever tests are made
 - `tests/regression/tests.txt` lists hand-made tests, and takes in all of `gen/tests.txt` with
   an `include gen/tests.txt` line, so it's every test
@@ -261,7 +263,7 @@ You can also run a test in the app itself: open
 ### Making regression tests
 
 Tests are made by recording what a circuit does now, so check that it's right first.
-`scripts/create-tests.ts` defaults to scanning `public/circuits/` and `tests/fixtures/` when no inputs are specified; no external database is required. It runs each circuit from reset until its scopes are full, saves the
+`scripts/create-tests.ts` defaults to scanning `examples/circuits/` and `tests/fixtures/` when no inputs are specified; no external database is required. It runs each circuit from reset until its scopes are full, saves the
 result in `tests/regression/gen/`, then runs the new test to make sure it passes:
 
 ```bash
