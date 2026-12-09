@@ -28,7 +28,7 @@ cp -r "$DIR/dist/." site
     rm -f "$f.bak"
   done
 
-  # AboutBox.ts's compiled chunk also hardcodes "circuitjs/about.html" as a
+  # ui/AboutBox.ts's compiled chunk also hardcodes "circuitjs/about.html" as a
   # plain string literal (survives minification), for the same reason.
   for f in "circuitjs$num"/*.js; do
     [ -f "$f" ] || continue

@@ -1,31 +1,31 @@
 /// <reference types="vite/client" />
-import { CircuitElm } from "./CircuitElm";
-import { Graphics } from "./Graphics";
-import { Color } from "./Color";
-import { CirSim } from "./CirSim";
-import { SimulationManager } from "./SimulationManager";
-import { UIManager } from "./UIManager";
-import { ScopeManager } from "./ScopeManager";
-import { CircuitLoader } from "./CircuitLoader";
-import { JSInterface } from "./JSInterface";
-import { HookRegistry } from "./HookRegistry";
-import { Locale } from "./Locale";
+import { CircuitElm } from "./elements/CircuitElm";
+import { Graphics } from "./graphics/Graphics";
+import { Color } from "./graphics/Color";
+import { CirSim } from "./core/CirSim";
+import { SimulationManager } from "./core/SimulationManager";
+import { UIManager } from "./ui/UIManager";
+import { ScopeManager } from "./scope/ScopeManager";
+import { CircuitLoader } from "./formats/CircuitLoader";
+import { JSInterface } from "./core/JSInterface";
+import { HookRegistry } from "./core/HookRegistry";
+import { Locale } from "./ui/Locale";
 import * as LZString from "lz-string";
-import "./canvas2svg.js";
-import { ImageExporter } from "./ImageExporter";
-import { CommandManager } from "./CommandManager";
-import { registerElements, registerLastElements } from "./registerElements";
+import "./graphics/canvas2svg.js";
+import { ImageExporter } from "./formats/ImageExporter";
+import { CommandManager } from "./ui/CommandManager";
+import { registerElements, registerLastElements } from "./elements/registerElements";
 // these only install themselves into window or HookRegistry
-import "./Adjustable";
-import "./AboutBox";
-import "./SliderDialog";
-import "./ScopePropertiesDialog";
-import "./ShortcutsDialog";
-import "./ModelManagerDialog";
-import "./ExportAsUrlDialog";
-import "./ExportAsImageDialog";
-import "./ScopeExportImageDialog";
-import "./ImportFromDropboxDialog";
+import "./editor/Adjustable";
+import "./ui/AboutBox";
+import "./ui/SliderDialog";
+import "./scope/ScopePropertiesDialog";
+import "./ui/ShortcutsDialog";
+import "./ui/ModelManagerDialog";
+import "./ui/ExportAsUrlDialog";
+import "./ui/ExportAsImageDialog";
+import "./scope/ScopeExportImageDialog";
+import "./ui/ImportFromDropboxDialog";
 
 // used via the global (window.LZString) by CirSim.decompress() and ExportAsUrlDialog
 (window as any).LZString = LZString;
@@ -92,7 +92,7 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator && location.protocol ==
 {
     const qp = new URLSearchParams(window.location.search);
     if (["test", "testlist", "testui"].some(k => qp.has(k))) {
-        const { TestManager } = await import("./TestManager");
+        const { TestManager } = await import("./core/TestManager");
         TestManager.enabled = qp.has("testui");
     }
 }

@@ -16,8 +16,8 @@ import { execFileSync } from "child_process";
 import { tmpdir } from "os";
 import { basename, join } from "path";
 import { makeApp, loadCircuit, startSimulator, runSimulator, readWrdata, differences } from "./simHarness";
-import { exportKicadProject } from "../src/KicadExporter";
-import { spiceValue } from "../src/SpiceExporter";
+import { exportKicadProject } from "../src/formats/KicadExporter";
+import { spiceValue } from "../src/formats/SpiceExporter";
 
 const FILE = process.env.CIRCUIT ?? "";
 const NAME = basename(FILE).replace(/\.\w+$/, "");

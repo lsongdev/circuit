@@ -32,6 +32,20 @@ Thanks to: Edward Calver for 15 new components and other improvements; Rodrigo H
 
 The main entry point is [index.html](https://lsong.org/circuit/index.html), also served at the directory URL. Historical `circuitjs.html` links remain compatible, including their query parameters and fragments.
 
+### Source layout
+
+- `src/core/`: circuit topology, simulation loop, expressions and matrix solvers.
+- `src/elements/`: component classes, element factory and generated registrations.
+- `src/models/`: device and subcircuit models.
+- `src/graphics/`: drawing primitives and geometry.
+- `src/editor/`: circuit editing, mouse interaction and undo.
+- `src/scope/`: waveform sampling, plotting and scope controls.
+- `src/formats/`: circuit loading, serialization, import and export.
+- `src/ui/`: menus, toolbar, dialogs and localization.
+- `src/utils/`: shared formatting and parsing helpers.
+
+The unit tests remain next to the modules they cover. The application entry remains `src/main.ts`, with `src/ModuleBase.ts` kept at the source root for development asset resolution.
+
 ## Building the web application
 
 The web application is written in TypeScript and built with [Vite](https://vitejs.dev/). You'll need [Node.js](https://nodejs.org/) (which includes npm) — no Java, GWT, or Eclipse required.

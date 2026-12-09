@@ -2,8 +2,8 @@
 // result or the parse error, in the same format as tools/exprtest.cpp.
 
 import fs from "node:fs";
-import { Expr, ExprParser, ExprState } from "../../../src/Expr";
-import { SimulationManager } from "../../../src/SimulationManager";
+import { Expr, ExprParser, ExprState } from "../../../src/core/Expr";
+import { SimulationManager } from "../../../src/core/SimulationManager";
 
 (SimulationManager as any).theSim = { timeStep: 5e-6 };
 const out: string[] = [];
