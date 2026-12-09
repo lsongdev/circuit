@@ -49,7 +49,7 @@ function testName(file: string): string {
         return relative(srcDir, abs);
     if (abs.startsWith(join(tsRoot, "public/circuits") + "/"))
         return "circuits/" + basename(abs);
-    if (abs.startsWith(resolve(tsRoot, "tests") + "/"))
+    if (abs.startsWith(resolve(tsRoot, "tests/fixtures") + "/"))
         return "tests/" + basename(abs);
     return basename(abs);
 }

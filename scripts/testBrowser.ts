@@ -9,7 +9,7 @@ import { dirname, join, resolve } from "path";
 import { fileURLToPath } from "url";
 
 export const tsRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-export const autoTestsDir = resolve(tsRoot, "auto-tests");
+export const autoTestsDir = resolve(tsRoot, "tests/regression");
 
 export interface TestResult { name: string; pass: boolean; failures: string[]; errors: string[]; }
 
@@ -74,6 +74,6 @@ export function goodCircuits(): string[] {
         const m = link.match(/\/(circuits|tests)\/([^/]+)$/);
         if (!m)
             throw new Error("unexpected link " + link);
-        return m[1] === "circuits" ? join(tsRoot, "public/circuits", m[2]) : resolve(tsRoot, "tests", m[2]);
+        return m[1] === "circuits" ? join(tsRoot, "public/circuits", m[2]) : resolve(tsRoot, "tests/fixtures", m[2]);
     });
 }

@@ -5,47 +5,15 @@ import { fileURLToPath } from 'node:url'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { CodeSplittingNameFunction } from 'rolldown'
 
-const mimeTypes: Record<string, string> = {
-  '.html': 'text/html',
-  '.htm': 'text/html',
-  '.js': 'text/javascript',
-  '.css': 'text/css',
-  '.txt': 'text/plain',
-  '.png': 'image/png',
-  '.gif': 'image/gif',
-  '.jpg': 'image/jpeg',
-  '.ico': 'image/x-icon',
-  '.svg': 'image/svg+xml',
-}
-
-// Serves the legacy web/ pages (index.html, e-*.html, and friends) during
-// `npm run dev`, without copying them into the project root. Files that ts/ already has
-// (circuitjs.html, about.html, etc.) are always served from the project root instead —
-// this only fills in the gaps. A bare "/" is treated as "/index.html", so
-// the dev server's landing page is the same one used in production.
-function serveLegacyDir(): Plugin {
-  const tsRoot = path.dirname(fileURLToPath(import.meta.url))
-  const legacyDir = path.resolve(tsRoot, 'legacy/web')
+// Preserve old shared circuit URLs in development; production has a built alias.
+function serveCompatibilityEntry(): Plugin {
   return {
-    name: 'serve-legacy-dir',
+    name: 'compatibility-entry',
     configureServer(server) {
-      server.middlewares.use((req: IncomingMessage, res: ServerResponse, next: () => void) => {
-        if (!req.url || req.method !== 'GET') return next()
-        // Keep old shared circuit URLs working in development.
-        if (req.url.split('?')[0] === '/circuitjs.html') {
+      server.middlewares.use((req, _res, next) => {
+        if (req.url?.split('?')[0] === '/circuitjs.html')
           req.url = req.url.replace('/circuitjs.html', '/index.html')
-          return next()
-        }
-        let urlPath = decodeURIComponent(req.url.split('?')[0]!)
-        if (urlPath === '/') urlPath = '/index.html'
-        const filePath = path.join(legacyDir, urlPath)
-        if (!filePath.startsWith(legacyDir + path.sep)) return next()
-        if (fs.existsSync(path.join(tsRoot, urlPath)) || fs.existsSync(path.join(tsRoot, 'public', urlPath))) return next()
-        fs.stat(filePath, (err: NodeJS.ErrnoException | null, stat: fs.Stats) => {
-          if (err || !stat.isFile()) return next()
-          res.setHeader('Content-Type', mimeTypes[path.extname(filePath)] ?? 'application/octet-stream')
-          fs.createReadStream(filePath).pipe(res)
-        })
+        next()
       })
     }
   }
@@ -56,8 +24,8 @@ function serveLegacyDir(): Plugin {
 function serveTestDirs(): Plugin {
   const tsRoot = path.dirname(fileURLToPath(import.meta.url))
   const dirs: Record<string, string> = {
-    '/auto-tests/': path.resolve(tsRoot, 'auto-tests'),
-    '/tests/': path.resolve(tsRoot, 'tests'),
+    '/auto-tests/': path.resolve(tsRoot, 'tests/regression'),
+    '/tests/': path.resolve(tsRoot, 'tests/fixtures'),
   }
   const middleware = (req: IncomingMessage, res: ServerResponse, next: () => void) => {
     if (!req.url || req.method !== 'GET') return next()
@@ -154,7 +122,7 @@ function startupChunk(): CodeSplittingNameFunction {
 
 export default defineConfig({
   base: './',
-  plugins: [serveLegacyDir(), serveTestDirs(), copyPublicAssets()],
+  plugins: [serveCompatibilityEntry(), serveTestDirs(), copyPublicAssets()],
   server: {
     port: 5173,
     host: true,
@@ -194,6 +162,6 @@ export default defineConfig({
     // and legitimately take longer than vitest's 5000ms default.
     testTimeout: 60000,
     // the UI tests are run by Playwright (npm run test:ui), not vitest
-    exclude: [...configDefaults.exclude, 'ui-tests/**'],
+    exclude: [...configDefaults.exclude, 'tests/ui/**', 'platforms/**'],
   }
 })

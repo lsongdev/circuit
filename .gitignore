@@ -1,9 +1,5 @@
 #GWT cache
 gwt-unitCache/
-legacy/web/circuitjs1/
-legacy/web/circuitjs1/circuits/
-legacy/web/e-*.html
-legacy/web/WEB-INF/
 
 # GWT command line tools
 codeserver.log
@@ -69,7 +65,6 @@ Temporary Items
 /spice
 /tmp
 /.gradle
-/legacy/java/.gradle
 *.tgz
 
 /.apt_generated/
@@ -78,5 +73,5 @@ Temporary Items
 /todo
 /node_modules
 /dist
-/ui-tests/results/
-/ui-tests/report/
+/tests/ui/results/
+/tests/ui/report/

@@ -32,7 +32,7 @@ const srcDir = join(autoTestsDir, "src");
 // the circuit a test name is of
 function circuitFile(name: string): string {
     const [dir, file] = name.split("/");
-    return dir === "circuits" ? join(tsRoot, "public/circuits", file) : resolve(tsRoot, "tests", file);
+    return dir === "circuits" ? join(tsRoot, "public/circuits", file) : resolve(tsRoot, "tests/fixtures", file);
 }
 
 interface Spec { name: string; scopes: string[][]; speed?: number; steps?: number; fill?: boolean; noReset?: boolean; clicks: { en: number, t?: number }[]; probes: string[]; }

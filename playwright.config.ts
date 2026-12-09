@@ -1,4 +1,4 @@
-// UI tests: drive the real app in Chrome with the mouse and keyboard (ui-tests/).
+// UI tests: drive the real app in Chrome with the mouse and keyboard (tests/ui/).
 //
 //   npm run test:ui                      run them all, headless
 //   npm run test:ui -- --headed          watch them run
@@ -14,10 +14,10 @@ import { defineConfig } from "@playwright/test";
 const port = 5199;
 
 export default defineConfig({
-    testDir: "ui-tests",
+    testDir: "tests/ui",
     fullyParallel: true,
-    reporter: [["list"], ["html", { open: "never", outputFolder: "ui-tests/report" }]],
-    outputDir: "ui-tests/results",
+    reporter: [["list"], ["html", { open: "never", outputFolder: "tests/ui/report" }]],
+    outputDir: "tests/ui/results",
     use: {
         baseURL: `http://localhost:${port}/`,
         viewport: { width: 1400, height: 900 },

@@ -1,8 +1,7 @@
 {
-  "name": "ts-circuit",
+  "name": "circuit",
   "version": "1.0.0",
   "type": "module",
-  "main": "index.js",
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
@@ -13,8 +12,8 @@
   },
   "keywords": [],
   "author": "",
-  "license": "ISC",
-  "description": "",
+  "license": "GPL-2.0-or-later",
+  "description": "Electronic circuit simulator in the browser",
   "devDependencies": {
     "@playwright/test": "1.65",
     "@types/node": "^26.6.2",
@@ -26,5 +25,6 @@
   },
   "dependencies": {
     "lz-string": "^1.5.0"
-  }
+  },
+  "private": true
 }

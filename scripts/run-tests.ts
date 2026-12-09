@@ -31,7 +31,7 @@ const outDir = opt("out") ?? join(tmpdir(), "circuitjs-tests");
 // a test file named on the command line, relative to ../auto-tests
 function testPath(t: string): string {
     const rel = relative(autoTestsDir, resolve(t));
-    return rel.startsWith("..") ? t.replace(/^(\.\.\/)?auto-tests\//, "") : rel;
+    return rel.startsWith("..") ? t.replace(/^(?:\.\.\/)?(?:auto-tests|tests\/regression)\//, "") : rel;
 }
 
 async function main(): Promise<number> {

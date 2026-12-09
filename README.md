@@ -62,18 +62,18 @@ Once you have successfully connected your local VS Code to the remote workspace,
 
 ### Quick local test
 
-The included `test.sh` script builds the app and starts a local server in one step:
+The included `scripts/test.sh` script builds the app and starts a local server in one step:
 
 ```bash
-./test.sh          # builds and serves on port 8000
-./test.sh 9000     # use a custom port
+./scripts/test.sh          # builds and serves on port 8000
+./scripts/test.sh 9000     # use a custom port
 ```
 
 This opens `http://localhost:8000/circuitjs.html` in your browser automatically (macOS). Requires Python 3 for the HTTP server.
 
 ## Deployment of the web application
 
-Run `./dist.sh <version-number>` from the repository root, e.g. `./dist.sh 81`. This builds the TypeScript app and produces a self-contained, versioned deployment in `site/`:
+Run `./scripts/dist.sh <version-number>` from the repository root, e.g. `./scripts/dist.sh 81`. This builds the TypeScript app and produces a self-contained, versioned deployment in `site/`:
 
 ```
 site/
@@ -89,13 +89,13 @@ site/
    +- setuplist.txt (index in to example circuit directory)
 ```
 
-Copy everything under `site/` to your web server. Running `./dist.sh` again with a different version number produces an independent deployment with its own file names and cache, so old versions keep working at their own `circuitjsNUM.html` URL alongside a newly deployed one.
+Copy everything under `site/` to your web server. Running `./scripts/dist.sh` again with a different version number produces an independent deployment with its own file names and cache, so old versions keep working at their own `circuitjsNUM.html` URL alongside a newly deployed one.
 
 * Customize the "iframe.html" file to include any branding you want in the right hand panel of the application.
-* The optional file "shortrelay.php" (found in `legacy/web/`, not produced by the build) is a server-side script to act as a relay to a URL shortening service to avoid cross-origin problems with a purely client solution. Copy it alongside `circuitjsNUM.html` if you want the "Create short URL" feature; otherwise it's simply unused. You may want to customize it for your site.
+* The optional file "shortrelay.php" (found in `examples/`, not produced by the build) is a server-side script to act as a relay to a URL shortening service to avoid cross-origin problems with a purely client solution. Copy it alongside `circuitjsNUM.html` if you want the "Create short URL" feature; otherwise it's simply unused. You may want to customize it for your site.
 * If you wish to enable dropbox loading and saving, a dropbox API app-key is needed. This should be added as a script tag in `index.html` before building. If this is not included the relevant features will be disabled.
 
-For a quick unversioned build (used for local testing and the Electron/offline app below), use `./dist-offline.sh` instead, which produces the same `site/` layout without the version-numbered rename — the entry point stays `site/circuitjs.html`.
+For a quick unversioned build (used for local testing and the Electron/offline app below), use `./scripts/dist-offline.sh` instead, which produces the same `site/` layout without the version-numbered rename — the entry point stays `site/circuitjs.html`.
 
 ## Docker/podman containers
 
@@ -106,7 +106,7 @@ For a quick unversioned build (used for local testing and the Electron/offline a
 - To build Docker image using podman: 
 
 ```
-podman build -f circuitjs1.Containerfile -t circuitjs1:latest
+podman build -f scripts/docker/production.Containerfile -t circuitjs1:latest
 ```
 
 - To then run Docker image using podman:
@@ -125,7 +125,7 @@ CircuitJS1 should be accessable at: http://localhost:8000/circuitjs.html
 - To build the development Docker image using podman: 
 
 ```
-podman build -f dev-start.Containerfile -t circuitjs1-dev:latest
+podman build -f scripts/docker/development.Containerfile -t circuitjs1-dev:latest
 ```
 
 - To then run the development Docker image using podman:
@@ -199,12 +199,12 @@ or part of one to run just those: `npm test -- Expr`.
 A regression test is a circuit file with the scope data it should produce saved in it.
 Each test runs from reset (with any switch clicks replayed at the times they were
 recorded) and passes if its scopes show the same thing again. The tests are in
-[`auto-tests/`](auto-tests):
+[`tests/regression/`](tests/regression):
 
-- `auto-tests/gen/tests.txt` lists the generated ones (several hundred, made from the
-  example circuits in `public/circuits/` and the test circuits in `tests/`); it's
+- `tests/regression/gen/tests.txt` lists the generated ones (several hundred, made from the
+  example circuits in `public/circuits/` and the test circuits in `tests/fixtures/`); it's
   rewritten whenever tests are made
-- `auto-tests/tests.txt` lists hand-made tests, and takes in all of `gen/tests.txt` with
+- `tests/regression/tests.txt` lists hand-made tests, and takes in all of `gen/tests.txt` with
   an `include gen/tests.txt` line, so it's every test
 
 ```bash
@@ -214,7 +214,7 @@ npx tsx scripts/run-tests.ts gen/tests/fuse.txt       # run particular tests
 npx tsx scripts/run-tests.ts --headed gen/tests/fuse.txt   # watch it run
 ```
 
-Test file names are relative to `auto-tests/`. `--dist` tests the production build instead
+Test file names are relative to `tests/regression/`. `--dist` tests the production build instead
 of the dev server. Failed tests get a screenshot (the path is printed). The script exits
 with status 1 if any test fails.
 
@@ -226,32 +226,32 @@ You can also run a test in the app itself: open
 
 Tests are made by recording what a circuit does now, so check that it's right first.
 `scripts/create-tests.ts` runs each circuit from reset until its scopes are full, saves the
-result in `auto-tests/gen/`, then runs the new test to make sure it passes:
+result in `tests/regression/gen/`, then runs the new test to make sure it passes:
 
 ```bash
-npx tsx scripts/create-tests.ts tests/mycircuit.txt
+npx tsx scripts/create-tests.ts tests/fixtures/mycircuit.txt
 ```
 
 A circuit needs scopes to get a test. Rather than adding them to the circuit itself, you
-can describe them in `auto-tests/src/specs.txt`, one line per circuit: the scopes to add
+can describe them in `tests/regression/src/specs.txt`, one line per circuit: the scopes to add
 (by element number), switches to click and when, and `probes=` to watch chip pins. The
 comment at the top of `scripts/make-test-sources.ts` gives the format. Then make the copy
 with the scopes added, and record its test:
 
 ```bash
-npx tsx scripts/make-test-sources.ts --list tests/mycircuit.txt   # element numbers
-npx tsx scripts/make-test-sources.ts tests/mycircuit.txt             # writes auto-tests/src/tests/mycircuit.txt
-npx tsx scripts/create-tests.ts auto-tests/src/tests/mycircuit.txt
+npx tsx scripts/make-test-sources.ts --list tests/fixtures/mycircuit.txt   # element numbers
+npx tsx scripts/make-test-sources.ts tests/fixtures/mycircuit.txt             # writes tests/regression/src/tests/mycircuit.txt
+npx tsx scripts/create-tests.ts tests/regression/src/tests/mycircuit.txt
 ```
 
 An existing test is never overwritten unless you pass `--force`, because it's what later
 versions are compared against. Re-record a test only when you've checked that the new
-behavior is correct. Circuits that can't be tested are listed in `auto-tests/gen/exclude.txt`
-with the reason, and `auto-tests/gen/report.txt` says why any circuit got no test.
+behavior is correct. Circuits that can't be tested are listed in `tests/regression/gen/exclude.txt`
+with the reason, and `tests/regression/gen/report.txt` says why any circuit got no test.
 
 ### UI tests
 
-The UI tests (`ui-tests/`) use [Playwright](https://playwright.dev/) to click through
+The UI tests (`tests/ui/`) use [Playwright](https://playwright.dev/) to click through
 the real app: building circuits from the toolbar, editing, menus, and drawing (compared
 against screenshots).
 
@@ -270,13 +270,13 @@ The [Electron](https://electronjs.org/) project allows web applications to be di
 The general approach to building an Electron application for a particular platform is documented [here](https://electronjs.org/docs/tutorial/application-distribution). The following instructions apply this approach to circuit JS.
 
 To build the Electron application:
-* Build the application by running `./dist-offline.sh` from the repository root. This produces the compiled app in `site/`.
+* Build the application by running `./scripts/dist-offline.sh` from the repository root. This produces the compiled app in `site/`.
 * Download and unpack a [pre-built Electron binary directory](https://github.com/electron/electron/releases) version 9.3.2 for the target platform.
 * Copy the "app" directory from this repository to the location specified [here](https://electronjs.org/docs/tutorial/application-distribution) in the Electron binary directory structure.
-* Copy the "site" directory produced above, containing the compiled CircuitJS1 application, in to the "app" directory of the Electron binary directory structure, renaming it to "war" (`app/main.js` loads `war/circuitjs.html`).
+* Copy the "site" directory produced above, containing the compiled CircuitJS1 application, in to the "app" directory of the Electron binary directory structure, renaming it to "war" (`platforms/electron/main.js` loads `war/circuitjs.html`).
 * Run the "Electron" executable file. It should automatically load CircuitJS1.
 
-`test-app-mac.sh` automates all of the above for the macOS arm64 `.app` bundle under `offline/mac-arm-dmg/`.
+`scripts/test-app-mac.sh` automates all of the above for the macOS arm64 `.app` bundle under `offline/mac-arm-dmg/`.
 
 Known limitations of the Electron application:
 * "Create short URL" on "Export as URL" doesn't work as it relies on server support.
