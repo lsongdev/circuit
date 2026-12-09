@@ -46,6 +46,8 @@ The main entry point is [index.html](https://lsong.org/circuit/index.html), also
 
 Component implementations in `src/elements/` are grouped into `passive`, `wiring`, `sources`, `semiconductors`, `analog`, `digital`, `switches`, `measurements`, `graphics`, `electromechanical`, `subcircuits`, and shared `base` classes. `CircuitElm`, `ElementFactory`, and `registerElements` remain at the elements root. The UI is organized into `components`, `dialogs`, `commands`, and `layout`, with its manager and locale entry at the UI root.
 
+The numerical `SimulationManager` consumes the `SimulationHost` contract rather than `CirSim` or `UIManager`. `SimulationHostAdapter` is the transitional bridge for the existing browser application and headless harnesses. Scheduling, error presentation and lifecycle callbacks cross this boundary. The element classes still share legacy application state; the entire circuit model is not yet independently instantiable.
+
 The unit tests remain next to the modules they cover. The application entry remains `src/main.ts`, with `src/ModuleBase.ts` kept at the source root for development asset resolution.
 
 ## Building the web application

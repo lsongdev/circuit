@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { CircuitElm } from "../CircuitElm";
 import { SimulationManager } from "../../core/SimulationManager";
+import { createSimulationHost } from "../../core/SimulationHostAdapter";
 import { TimeDelayRelayElm } from "./TimeDelayRelayElm";
 import { ResistorElm } from "../passive/ResistorElm";
 import { GroundElm } from "../wiring/GroundElm";
@@ -55,7 +56,7 @@ export function buildRig(onDelay: number, offDelay: number, dt = 1e-3): Rig {
     (load as any).resistance = 1000;
     const g2 = place(new GroundElm(0, 0), cout.x + 64, cout.y, cout.x + 96, cout.y);
     elms.push(relay, coil, g1, src, load, g2);
-    const sim = new SimulationManager(app as any);
+    const sim = new SimulationManager(createSimulationHost(app));
     (CircuitElm as any).sim = sim;
     sim.maxTimeStep = dt; sim.minTimeStep = dt / 1024; sim.adjustTimeStep = false;
     sim.resetTime();

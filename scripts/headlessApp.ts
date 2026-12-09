@@ -3,6 +3,7 @@
 // browser.  Shared by the comparison tools (via simHarness) and generateRegistrations.ts,
 // which runs under tsx rather than vitest
 
+import { createSimulationHost } from "../src/core/SimulationHostAdapter";
 import { CircuitElm } from "../src/elements/CircuitElm";
 import { CirSim } from "../src/core/CirSim";
 import { SimulationManager } from "../src/core/SimulationManager";
@@ -50,6 +51,6 @@ export function makeHeadlessApp(): any {
     });
     (CircuitElm as any).app = app;
     (CirSim as any).theApp = app;
-    app.sim = (CircuitElm as any).sim = new SimulationManager(app);
+    app.sim = (CircuitElm as any).sim = new SimulationManager(createSimulationHost(app));
     return app;
 }

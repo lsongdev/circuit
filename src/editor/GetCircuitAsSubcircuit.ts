@@ -35,13 +35,13 @@ function getCircuitAsComposite(sim: SimulationManager): SubcircuitModel | null {
 
     const sideLabels: LabeledNodeElm[][] = [[], [], [], []];
     const extList: ExtListEntry[] = [];
-    const sel = sim.app.isSelection();
+    const sel = sim.host.displayElements.some(ce => ce.isSelected());
 
     // Temporarily open any closed switches so the model's nn node IDs reflect
     // open topology.  buildCompNodeList() can then merge them when loaded closed.
     const closedSwitches: SwitchElm[] = [];
-    for (let i = 0; i !== sim.app.elmList.length; i++) {
-        const ce = sim.app.elmList[i];
+    for (let i = 0; i !== sim.host.elements.length; i++) {
+        const ce = sim.host.elements[i];
         if (ce.isSwitchElm() && (ce as SwitchElm).position === 0) {
             closedSwitches.push(ce as SwitchElm);
             (ce as SwitchElm).position = 1;
@@ -114,8 +114,8 @@ function getCircuitAsComposite(sim: SimulationManager): SubcircuitModel | null {
     // build list of elements to dump, separating out non-essential elements
     const dumpList: CircuitElm[] = [];
     const extraList: CircuitElm[] = [];
-    for (let i = 0; i !== sim.app.elmList.length; i++) {
-        const ce = sim.app.elmList[i] as CircuitElm;
+    for (let i = 0; i !== sim.host.elements.length; i++) {
+        const ce = sim.host.elements[i] as CircuitElm;
         if (sel && !ce.isSelected()) continue;
         if (ce.isWireElm() || ce.isRoutedWireElm() || ce.isLabeledNodeElm() ||
                 ce.isScopeElm() || ce.isGraphicElm() || ce.isGroundElm()) {

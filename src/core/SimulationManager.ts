@@ -22,13 +22,11 @@ import { CircuitNode } from "./CircuitNode";
 import { CircuitNodeLink } from "./CircuitNodeLink";
 import { CircuitMatrix } from "./CircuitMatrix";
 import { VoltageSource } from "./VoltageSource";
-import { CirSim } from "./CirSim";
-import { Locale } from "../ui/Locale";
+import type { SimulationHost } from "./SimulationHost";
 
 import { DMatrixSparseCSC } from "./matrix/DMatrixSparseCSC";
 import { SparseLU } from "./matrix/SparseLU";
 import { HookRegistry } from "./HookRegistry";
-import { parseIntStrict } from "../utils/NumberParse";
 
 // declared before SimulationManager so they can be referenced in static members
 export class WireSegment {
@@ -150,7 +148,7 @@ export class SimStoppedError extends Error {
 
 export class SimulationManager {
 
-    app: CirSim;
+    readonly host: SimulationHost;
     static theSim: SimulationManager | null = null;
     // set by TestManager (only loaded for tests)
     static testHooks: {
@@ -208,19 +206,9 @@ export class SimulationManager {
     static console(text: string): void { console.log(text); }
     static debugger(): void { debugger; }
 
-    constructor(app: CirSim) {
-	SimulationManager.theSim = this; this.app = app;
-
-	/*
-	// load solver preference from localStorage
-	try {
-	    let stor = localStorage;
-	    if (stor != null) {
-		let s = stor.getItem("solverType");
-		if (s != null) this.solverType = parseIntStrict(s);
-	    }
-	} catch (e) {}
-	*/
+    constructor(host: SimulationHost) {
+        SimulationManager.theSim = this;
+        this.host = host;
     }
 
     resetTime(): void {
@@ -447,7 +435,7 @@ export class SimulationManager {
     // assign nodes to UI wires (which aren't part of simulation) based on neighboring non-wire elements
     // that already have nodes assigned by makeNodeList.  also add wire links to nodeList so calcWireInfo works.
     assignUiWireNodes(): void {
-	const uiList = this.app.ui.elmList;
+	const uiList = this.host.displayElements;
 
 	// build point-to-node map from non-wire elements in UI list,
 	// and add their links to nodeList so calcWireInfo can find neighbors
@@ -548,9 +536,8 @@ export class SimulationManager {
 	// when viewing a subcircuit, the labels for its external pins carry current in from outside, so
 	// (like grounds) they can't be resolved from their label end, only from their post
 	const extLabels: Set<string> = new Set();
-	const stack = this.app.ui.subcircuitStack;
-	if (this.app.ui.elmList !== this.app.elmList && stack.length > 0)
-	    for (const ext of stack[stack.length - 1].model.extList)
+	if (this.host.displayElements !== this.host.elements)
+	    for (const ext of this.host.externalPins)
 		extLabels.add(ext.busWidth > 1 ? "label:" + ext.name + ":" + ext.busZ : "label:" + ext.name);
 
 	for (i = 0; i !== this.wireInfoList.length; i++) {
@@ -707,7 +694,7 @@ export class SimulationManager {
 	// warn if there are both one-terminal (rail) and two-terminal voltage sources but
 	// no ground, since the two-terminal sources will float relative to the rails
 	if (!subcircuit)
-	    this.app.railsWithoutGround = !gotGround && gotRail && gotTwoTerminalSource;
+	    this.host.railsWithoutGround = !gotGround && gotRail && gotTwoTerminalSource;
 
 	// if no ground, and no rails, then the voltage elm's first terminal is ground;
 	// if there's no plain voltage elm, fall back to a battery's negative terminal
@@ -1038,17 +1025,17 @@ export class SimulationManager {
     // analyze the circuit when something changes, so it can be simulated.
     // Most of this has been moved to preStampCircuit() so it can be avoided if the simulation is stopped.
     analyzeCircuit(): void {
-	this.app.setStopElm(null, null);
-	this.elmList = this.app.elmList;
+	this.host.setStop(null, null);
+	this.elmList = this.host.elements;
 	if (this.elmList.length === 0) {
-	    this.app.postDrawList = [];
-	    this.app.badConnectionList = [];
-	    this.app.railsWithoutGround = false;
+	    this.host.postDrawList = [];
+	    this.host.badConnectionList = [];
+	    this.host.railsWithoutGround = false;
 	    return;
 	}
 	this.detectBusWidths();
-	if (this.app.ui.elmList !== this.app.elmList)
-	    this.detectBusWidthsForList(this.app.ui.elmList);
+	if (this.host.displayElements !== this.host.elements)
+	    this.detectBusWidthsForList(this.host.displayElements);
 	this.makePostDrawList();
 
 	this.needsStamp = true;
@@ -1058,7 +1045,7 @@ export class SimulationManager {
     preStampCircuit(subcircuit: boolean): boolean {
 	let i: number, j: number;
 	this.nodeList = [];
-	this.elmList = this.app.elmList;
+	this.elmList = this.host.elements;
 	this.calculateWireClosure();
 	this.setGroundNode(subcircuit);
 
@@ -1067,9 +1054,9 @@ export class SimulationManager {
 
 	// if UI is showing composite internals, run wire closure on UI list to assign
 	// nodes to display-only wires and build wireInfoList for current display
-	if (this.app.ui.elmList !== this.app.elmList) {
-	    this.detectBusWidthsForList(this.app.ui.elmList);
-	    this.calculateWireClosureForList(this.app.ui.elmList, true);
+	if (this.host.displayElements !== this.host.elements) {
+	    this.detectBusWidthsForList(this.host.displayElements);
+	    this.calculateWireClosureForList(this.host.displayElements, true);
 	    this.assignUiWireNodes();
 	}
 
@@ -1080,7 +1067,7 @@ export class SimulationManager {
 	this.uiNodeMap = new Map();
 
 	// add composite child elements to elmList and make node links
-	this.elmList = [...this.app.elmList];
+	this.elmList = [...this.host.elements];
 	for (const elm of this.elmList) {
 	    const list: any[] | null = elm.getChildElmList();
 	    if (list != null)
@@ -1110,12 +1097,12 @@ export class SimulationManager {
 	// show resistance in voltage sources if there's only one.
 	// can't use voltageSourceCount here since that counts internal voltage sources, like the one in GroundElm
 	let gotVoltageSource = false;
-	this.app.showResistanceInVoltageSources = true;
+	this.host.showResistanceInVoltageSources = true;
 	for (i = 0; i !== this.elmList.length; i++) {
 	    const ce = this.getElm(i);
 	    if (ce.isVoltageElm()) {
 		if (gotVoltageSource)
-		    this.app.showResistanceInVoltageSources = false;
+		    this.host.showResistanceInVoltageSources = false;
 		else
 		    gotVoltageSource = true;
 	    }
@@ -1161,7 +1148,7 @@ export class SimulationManager {
 	this.timeStep = this.maxTimeStep;
 	this.needsStamp = true;
 
-	this.app.jsInterface?.callAnalyzeHook();
+	this.host.onAnalyze();
 	return true;
     }
 
@@ -1261,7 +1248,7 @@ export class SimulationManager {
 	    if (this.elmArr[i].isScopeElm())
 		scopeElmArr[j2++] = this.elmArr[i];
 	}
-	this.app.scopeElmArr = scopeElmArr;
+	this.host.scopeElements = scopeElmArr;
 
 	this.needsStamp = false;
     }
@@ -1271,7 +1258,7 @@ export class SimulationManager {
     // have the same node number at both ends.
     makePostDrawList(): void {
 	const postCountMap: Map<string, {pt: Point, count: number}> = new Map();
-	const drawList = this.app.ui.elmList;
+	const drawList = this.host.displayElements;
 	let i: number, j: number;
 	for (i = 0; i !== drawList.length; i++) {
 	    const ce = drawList[i];
@@ -1287,8 +1274,8 @@ export class SimulationManager {
 	    }
 	}
 
-	const postDrawList: Point[] = this.app.postDrawList = [];
-	const badConnectionList: Point[] = this.app.badConnectionList = [];
+	const postDrawList: Point[] = this.host.postDrawList = [];
+	const badConnectionList: Point[] = this.host.badConnectionList = [];
 	let badGrid: ElmGrid | null = null;
 	for (const entry of postCountMap.values()) {
 	    if (entry.count !== 2)
@@ -1358,10 +1345,10 @@ export class SimulationManager {
 
     // stop the simulation without throwing, for code that's already handling an exception
     halt(s: string, ce: any): void {
-	this.app.setStopElm(ce, Locale.LS(s));
+	this.host.setStop(ce, s);
 	this.matrices = null;
-	this.app.setSimRunning(false);
-	this.app.analyzeFlag = false;
+	this.host.setRunning(false);
+	this.host.clearAnalysisRequest();
     }
 
     // whether e was thrown by stop().  (Checks the name rather than instanceof, which fails after
@@ -1517,11 +1504,11 @@ export class SimulationManager {
 	    return;
 	}
 	let iter: number;
-	//const maxIter = this.app.getIterCount();
-	let debugprint = this.app.dumpMatrix;
-	this.app.dumpMatrix = false;
-	const steprate = Math.trunc(160 * this.app.getIterCount());
-	let tm = Date.now();
+	//const maxIter = this.host.getIterationCount();
+	let debugprint = this.host.dumpMatrix;
+	this.host.dumpMatrix = false;
+	const steprate = Math.trunc(160 * this.host.getIterationCount());
+	let tm = this.host.now();
 	let lit = this.lastIterTime;
 	if (lit === 0) {
 	    this.lastIterTime = tm;
@@ -1538,14 +1525,14 @@ export class SimulationManager {
 	if (fixedSteps === 0 && 1000 >= steprate * (tm - this.lastIterTime) && !didAnalyze)
 	    return;
 
-	const delayWireProcessing = this.app.scopeManager.canDelayWireProcessing();
+	const delayWireProcessing = this.host.canDelayWireProcessing();
 
 	const timeStepCountAtFrameStart = this.timeStepCount;
 
 	// keep track of iterations completed without convergence issues
 	let goodIterations = 100;
 
-	const frameTimeLimit = Math.trunc(1000 / this.app.minFrameRate);
+	const frameTimeLimit = Math.trunc(1000 / this.host.minFrameRate);
 
 	if (CircuitNode.ground.v != 0)
 	    this.stop("ground node at nonzero voltage", null);
@@ -1570,7 +1557,7 @@ export class SimulationManager {
 	    let i: number, j: number, subiter: number;
 	    for (i = 0; i !== this.elmArr.length; i++)
 		this.elmArr[i].startIteration();
-	    this.app.ui.steps++;
+	    this.host.onIteration();
 	    const subiterCount = (this.adjustTimeStep && this.timeStep / 2 > this.minTimeStep) ? 100 : 5000;
 	    for (subiter = 0; subiter !== subiterCount; subiter++) {
 		this.converged = true;
@@ -1670,7 +1657,7 @@ export class SimulationManager {
 		this.elmArr[i].stepFinished();
 	    if (!delayWireProcessing)
 		this.calcWireCurrents();
-	    this.app.onTimeStep();
+	    this.host.onTimeStep();
 	    this.stepsSinceReset++;
 	    const testBreak = testHooks != null && testHooks.checkTime();
 	    // save last node voltages so we can restart the next iteration if necessary
@@ -1681,7 +1668,7 @@ export class SimulationManager {
 	    }
 //	    SimulationManager.console("set lastrightside at " + this.t + " " + this.lastNodeVoltages);
 
-	    tm = Date.now();
+	    tm = this.host.now();
 	    lit = tm;
 
 	    // Check whether enough time has elapsed to perform an *additional* iteration after
@@ -1691,9 +1678,9 @@ export class SimulationManager {
 	    if (fixedSteps > 0) {
 		if (this.stepsSinceReset % fixedSteps === 0)
 		    break;
-	    } else if ((this.timeStepCount - timeStepCountAtFrameStart) * 1000 >= steprate * (tm - this.lastIterTime) || (tm - this.app.ui.lastFrameTime > frameTimeLimit))
+	    } else if ((this.timeStepCount - timeStepCountAtFrameStart) * 1000 >= steprate * (tm - this.lastIterTime) || (tm - this.host.lastFrameTime > frameTimeLimit))
 		break;
-	    if (!this.app.simRunning)
+	    if (!this.host.running)
 		break;
 	} // for (iter = 1; ; iter++)
 	this.lastIterTime = lit;

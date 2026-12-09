@@ -5,6 +5,7 @@
 // usage: npx tsx tools/simtrace.ts circuit.txt [steps]
 //        npx tsx tools/simtrace.ts --dump circuit.txt   (print the circuit as saved XML)
 
+import { createSimulationHost } from "../../../src/core/SimulationHostAdapter";
 import fs from "node:fs";
 import { CircuitElm } from "../../../src/elements/CircuitElm";
 import { CircuitNode } from "../../../src/core/CircuitNode";
@@ -208,7 +209,7 @@ const app = makeApp();
 // routed wires route around the displayed elements (UIManager.theUI.elmList)
 app.ui.getCircuitBounds = UIManager.prototype.getCircuitBounds;
 UIManager.theUI = app.ui;
-const sim = new SimulationManager(app);
+const sim = new SimulationManager(createSimulationHost(app));
 app.sim = sim;
 CircuitElm.app = app;
 CircuitElm.sim = sim;

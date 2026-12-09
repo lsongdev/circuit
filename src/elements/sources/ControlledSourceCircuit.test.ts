@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { createSimulationHost } from "../../core/SimulationHostAdapter";
 import { CircuitElm } from "../CircuitElm";
 import { SimulationManager } from "../../core/SimulationManager";
 import { ControlledCurrentElm } from "./ControlledCurrentElm";
@@ -37,7 +38,7 @@ function place(e: any, x1: number, y1: number, x2: number, y2: number) {
 function analyzeAndStep(elms: any[]) {
     const app = makeApp(elms);
     (CircuitElm as any).app = app;
-    const sim = new SimulationManager(app as any);
+    const sim = new SimulationManager(createSimulationHost(app));
     (CircuitElm as any).sim = sim;
     sim.analyzeCircuit();
     sim.preStampCircuit(false);

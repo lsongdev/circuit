@@ -22,6 +22,7 @@
 // For information about the theory behind this, see Electronic Circuit & System Simulation Methods by Pillage
 // or https://github.com/sharpie7/circuitjs1/blob/master/INTERNALS.md
 
+import { createSimulationHost } from "./SimulationHostAdapter";
 import { ModelRegistry } from "../models/ModelRegistry";
 import { Menus } from "../ui/layout/Menus";
 import { MouseManager } from "../editor/MouseManager";
@@ -217,7 +218,7 @@ export class CirSim {
 
         let running = true;
 
-        this.sim = new SimulationManager(this);
+        this.sim = new SimulationManager(createSimulationHost(this, Locale.LS));
 
         CircuitElm.initClass(this, this.sim);
 
