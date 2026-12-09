@@ -1698,3 +1698,7 @@
 "Examples"="示例"
 "Search Examples"="搜索示例"
 "Search examples..."="搜索示例…"
+"Theme"="主题"
+"Follow System"="跟随系统"
+"Light"="浅色"
+"Dark"="深色"

@@ -27,6 +27,10 @@ import { CirSim } from "../../core/CirSim";
 import { SimulationManager } from "../../core/SimulationManager";
 import { Locale } from "../Locale";
 
+const uiThemes = [
+    ["system", "Follow System"], ["light", "Light"], ["dark", "Dark"],
+] as const;
+
 export class EditOptions implements Editable {
     app: CirSim;
     sim: SimulationManager;
@@ -51,49 +55,58 @@ export class EditOptions implements Editable {
             return ei;
         }
         if (n === 3) {
-            const ei = new EditInfo("", 0, -1, -1);
-            ei.checkbox = new Checkbox("Show Properties on Create", this.app.showPropsOnCreate);
+            const ei = new EditInfo("Theme", 0, -1, -1);
+            ei.choice = new Choice();
+            for (const [, label] of uiThemes)
+                ei.choice.add(Locale.LS(label));
+            const current = document.documentElement.dataset.theme ?? "system";
+            ei.choice.select(Math.max(0, uiThemes.findIndex(([theme]) => theme === current)));
             return ei;
         }
         if (n === 4) {
             const ei = new EditInfo("", 0, -1, -1);
+            ei.checkbox = new Checkbox("Show Properties on Create", this.app.showPropsOnCreate);
+            return ei;
+        }
+        if (n === 5) {
+            const ei = new EditInfo("", 0, -1, -1);
             ei.checkbox = new Checkbox("Show Properties on Click", this.app.showPropsOnClick);
             return ei;
         }
-        if (n === 5)
-            return new EditInfo("Positive Color", CircuitElm.positiveColor.getHexValue()).setIsColor().newColumnMethod();
         if (n === 6)
-            return new EditInfo("Negative Color", CircuitElm.negativeColor.getHexValue()).setIsColor();
+            return new EditInfo("Positive Color", CircuitElm.positiveColor.getHexValue()).setIsColor().newColumnMethod();
         if (n === 7)
-            return new EditInfo("Neutral Color", CircuitElm.neutralColor.getHexValue()).setIsColor();
+            return new EditInfo("Negative Color", CircuitElm.negativeColor.getHexValue()).setIsColor();
         if (n === 8)
-            return new EditInfo("Selection Color", CircuitElm.selectColor.getHexValue()).setIsColor();
+            return new EditInfo("Neutral Color", CircuitElm.neutralColor.getHexValue()).setIsColor();
         if (n === 9)
+            return new EditInfo("Selection Color", CircuitElm.selectColor.getHexValue()).setIsColor();
+        if (n === 10)
             return new EditInfo("Current Color", CircuitElm.currentColor.getHexValue()).setIsColor();
-        if (n === 10) {
+        if (n === 11) {
             const ei = new EditInfo("", 0, -1, -1);
             ei.button = { label: Locale.LS("Reset Colors to Default") };
             return ei;
         }
-        if (n === 11)
-            return new EditInfo("# of Decimal Digits (short format)", CircuitElm.shortDecimalDigits).setInteger();
         if (n === 12)
+            return new EditInfo("# of Decimal Digits (short format)", CircuitElm.shortDecimalDigits).setInteger();
+        if (n === 13)
             return new EditInfo("# of Decimal Digits (long format)", CircuitElm.decimalDigits).setInteger().newColumnMethod();
-        if (n === 13) {
+        if (n === 14) {
             const ei = new EditInfo("", 0, -1, -1);
             ei.checkbox = new Checkbox("Developer Mode", this.app.developerMode);
             return ei;
         }
-        if (n === 14)
-            return new EditInfo("Minimum Target Frame Rate", this.app.minFrameRate).setPositive();
         if (n === 15)
+            return new EditInfo("Minimum Target Frame Rate", this.app.minFrameRate).setPositive();
+        if (n === 16)
             return new EditInfo("Mouse Wheel Sensitivity", this.app.mouse.wheelSensitivity).setPositive();
-        if (n === 16) {
+        if (n === 17) {
             const ei = new EditInfo("", 0, -1, -1);
             ei.checkbox = new Checkbox("Edit Values With Mouse Wheel", this.app.ui.mouseWheelEdit);
             return ei;
         }
-        if (n === 17) {
+        if (n === 18) {
             const ei = new EditInfo("", 0, -1, -1);
             const help = document.createElement("div");
             help.style.cssText = "font-size:85%;opacity:0.75;margin-top:-4px;";
@@ -103,17 +116,17 @@ export class EditOptions implements Editable {
             ei.widget = help;
             return ei;
         }
-        if (n === 18) {
+        if (n === 19) {
             const ei = new EditInfo("", 0, -1, -1);
             ei.checkbox = new Checkbox("Auto-Run DC Operating Point on Reset", this.app.autoDCOnReset);
             return ei;
         }
-        if (n === 19) {
+        if (n === 20) {
             const ei = new EditInfo("", 0, -1, -1);
             ei.checkbox = new Checkbox("Auto-Adjust Timestep", this.sim.adjustTimeStep);
             return ei;
         }
-        if (n === 20) {
+        if (n === 21) {
             const ei = new EditInfo("Matrix Solver", 0, -1, -1);
             ei.choice = new Choice();
             ei.choice.add(Locale.LS("Auto"));
@@ -122,12 +135,12 @@ export class EditOptions implements Editable {
             ei.choice.select(this.sim.solverType);
             return ei;
         }
-        if (n === 21)
+        if (n === 22)
             return new EditInfo("Value Label Font Size", CircuitElm.valueFontSize);
 
         // add new options here (before the adjustTimeStep conditional below)
 
-        if (n === 22 && this.sim.adjustTimeStep)
+        if (n === 23 && this.sim.adjustTimeStep)
             return new EditInfo("Minimum time step size (s)", this.sim.minTimeStep, 0, 0).setPositive();
 
         // do not add new options here because they will be hidden unless adjustTimeStep is set
@@ -158,30 +171,35 @@ export class EditOptions implements Editable {
                 window.location.reload();
         }
         if (n === 3) {
+            const theme = uiThemes[ei.choice!.getSelectedIndex()]?.[0];
+            if (theme != null)
+                this.app.ui.setTheme(theme);
+        }
+        if (n === 4) {
             this.app.showPropsOnCreate = ei.checkbox!.getState();
             this.app.ui.setOptionInStorage("showPropsOnCreate", this.app.showPropsOnCreate);
         }
-        if (n === 4) {
+        if (n === 5) {
             this.app.showPropsOnClick = ei.checkbox!.getState();
             this.app.ui.setOptionInStorage("showPropsOnClick", this.app.showPropsOnClick);
         }
-        if (n === 5) {
+        if (n === 6) {
             CircuitElm.positiveColor = this.setColor("positiveColor", ei, Color.green);
             CircuitElm.setColorScale();
         }
-        if (n === 6) {
+        if (n === 7) {
             CircuitElm.negativeColor = this.setColor("negativeColor", ei, Color.red);
             CircuitElm.setColorScale();
         }
-        if (n === 7) {
+        if (n === 8) {
             CircuitElm.neutralColor = this.setColor("neutralColor", ei, Color.gray);
             CircuitElm.setColorScale();
         }
-        if (n === 8)
-            CircuitElm.selectColor = this.setColor("selectColor", ei, Color.cyan);
         if (n === 9)
+            CircuitElm.selectColor = this.setColor("selectColor", ei, Color.cyan);
+        if (n === 10)
             CircuitElm.currentColor = this.setColor("currentColor", ei, Color.yellow);
-        if (n === 10) {
+        if (n === 11) {
             // Reset all colors to defaults
             const stor = typeof localStorage !== 'undefined' ? localStorage : null;
             if (stor != null) {
@@ -194,40 +212,40 @@ export class EditOptions implements Editable {
             this.app.ui.setColors(null, null, null, null, null);
             ei.newDialog = true;
         }
-        if (n === 11)
-            CircuitElm.setDecimalDigits(Math.trunc(ei.value), true, true);
         if (n === 12)
-            CircuitElm.setDecimalDigits(Math.trunc(ei.value), false, true);
+            CircuitElm.setDecimalDigits(Math.trunc(ei.value), true, true);
         if (n === 13)
-            this.app.developerMode = ei.checkbox!.getState();
+            CircuitElm.setDecimalDigits(Math.trunc(ei.value), false, true);
         if (n === 14)
+            this.app.developerMode = ei.checkbox!.getState();
+        if (n === 15)
             this.app.minFrameRate = ei.value;
-        if (n === 15) {
+        if (n === 16) {
             this.app.mouse.wheelSensitivity = ei.value;
             const stor = typeof localStorage !== 'undefined' ? localStorage : null;
             if (stor != null)
                 stor.setItem("wheelSensitivity", this.app.mouse.wheelSensitivity.toString());
         }
-        if (n === 16) {
+        if (n === 17) {
             this.app.ui.mouseWheelEdit = ei.checkbox!.getState();
             this.app.ui.setOptionInStorage("mouseWheelEdit", this.app.ui.mouseWheelEdit);
         }
-        if (n === 18)
+        if (n === 19)
             this.app.autoDCOnReset = ei.checkbox!.getState();
-        if (n === 19) {
+        if (n === 20) {
             this.sim.adjustTimeStep = ei.checkbox!.getState();
             ei.newDialog = true;
         }
-        if (n === 20) {
+        if (n === 21) {
             const newType = ei.choice!.getSelectedIndex();
             if (newType !== this.sim.solverType) {
                 this.sim.solverType = newType;
                 this.app.needAnalyze();
             }
         }
-        if (n === 21)
+        if (n === 22)
             CircuitElm.setValueFontSize(ei.value > 0 ? Math.trunc(ei.value) : 12);
-        if (n === 22 && ei.value > 0)
+        if (n === 23 && ei.value > 0)
             this.sim.minTimeStep = ei.value;
     }
 

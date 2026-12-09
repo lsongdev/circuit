@@ -2268,9 +2268,6 @@ export class UIManager {
             delete root.dataset.theme;
         else
             root.dataset.theme = theme;
-        this.menus.themeSystemCheckItem.setState(theme === "system");
-        this.menus.themeLightCheckItem.setState(theme === "light");
-        this.menus.themeDarkCheckItem.setState(theme === "dark");
         if (store) {
             try { localStorage.setItem("uiTheme", theme); } catch (e) {}
         }

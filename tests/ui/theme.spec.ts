@@ -1,5 +1,5 @@
 // The UI theme: the menus, sidebar, toolbar and dialogs follow the system's light/dark setting,
-// or the theme picked in Options > UI Theme. Text has to stay readable in both, which these
+// or the theme picked in Settings > Theme. Text has to stay readable in both, which these
 // tests measure as WCAG contrast ratios (4.5 is the minimum for normal text).
 
 import { test, expect } from "./fixtures";
@@ -64,7 +64,17 @@ async function menu(page: Page, top: string, ...path: string[]) {
         .locator("li.menuItem", { hasText: new RegExp(`^\\W*${path[path.length - 1]}$`) }).click();
 }
 
-const pickTheme = (page: Page, name: "Follow System" | "Light" | "Dark") => menu(page, "Options", "UI Theme", name);
+async function openThemeSettings(page: Page) {
+    await menu(page, "Options", "Settings");
+    const dialog = page.getByRole("dialog", { name: "Settings" });
+    return { dialog, choice: dialog.getByRole("combobox", { name: "Theme" }) };
+}
+
+async function pickTheme(page: Page, name: "Follow System" | "Light" | "Dark") {
+    const { dialog, choice } = await openThemeSettings(page);
+    await choice.selectOption({ label: name });
+    await dialog.getByRole("button", { name: "OK", exact: true }).click();
+}
 
 const theme = (page: Page) => page.evaluate(() => ({
     attr: document.documentElement.dataset.theme ?? null,
@@ -124,7 +134,7 @@ for (const scheme of ["light", "dark"] as const) {
 test.describe("picking a theme", () => {
     test.use({ colorScheme: "light" });
 
-    test("Options > UI Theme > Dark overrides a light system, and is remembered", async ({ sim, page }) => {
+    test("Settings > Theme > Dark overrides a light system, and is remembered", async ({ sim, page }) => {
         expect(await theme(page)).toEqual({ attr: null, scheme: "light", stored: null });
         await pickTheme(page, "Dark");
         expect(await theme(page)).toEqual({ attr: "dark", scheme: "dark", stored: "dark" });
@@ -140,19 +150,15 @@ test.describe("picking a theme", () => {
         expect(await theme(page)).toEqual({ attr: null, scheme: "light", stored: "system" });
     });
 
-    test("exactly one theme is checked in the menu", async ({ sim, page }) => {
-        const checked = () => page.evaluate(() => {
-            const m = (window as any).__app.menus;
-            return [m.themeSystemCheckItem, m.themeLightCheckItem, m.themeDarkCheckItem].map((c: any) => c.getState());
-        });
-        expect(await checked()).toEqual([true, false, false]);
-        await pickTheme(page, "Light");
-        expect(await checked()).toEqual([false, true, false]);
-        // clicking the checked one again keeps it checked
-        await pickTheme(page, "Light");
-        expect(await checked()).toEqual([false, true, false]);
-        await pickTheme(page, "Dark");
-        expect(await checked()).toEqual([false, false, true]);
+    test("exactly one theme is selected in Settings", async ({ sim: _sim, page }) => {
+        const { dialog, choice } = await openThemeSettings(page);
+        await expect(choice.locator("option:checked")).toHaveText("Follow System");
+        await choice.selectOption({ label: "Light" });
+        await expect(choice.locator("option:checked")).toHaveText("Light");
+        await choice.selectOption({ label: "Dark" });
+        await expect(choice.locator("option:checked")).toHaveText("Dark");
+        await expect(choice.locator("option:checked")).toHaveCount(1);
+        await dialog.getByRole("button", { name: "OK", exact: true }).click();
     });
 
     test("?theme=dark applies to that page only", async ({ page }) => {

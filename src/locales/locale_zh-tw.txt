@@ -1797,3 +1797,7 @@
 "Examples"="範例"
 "Search Examples"="搜尋範例"
 "Search examples..."="搜尋範例…"
+"Theme"="主題"
+"Follow System"="跟隨系統"
+"Light"="淺色"
+"Dark"="深色"
