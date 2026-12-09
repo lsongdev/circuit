@@ -101,6 +101,8 @@ This opens `http://localhost:8000/index.html` in your browser automatically (mac
 
 ## Deployment of the web application
 
+The [GitHub Pages workflow](https://github.com/lsongdev/circuit/actions/workflows/deploy-pages.yml) is configured to build and deploy `dist/` on pushes to `master`. Its production entry smoke test checks the root URL, `index.html`, and historical `circuitjs.html` links before publication. The live application is at [lsong.org/circuit/](https://lsong.org/circuit/).
+
 Run `./scripts/dist.sh <version-number>` from the repository root, e.g. `./scripts/dist.sh 81`. This builds the TypeScript app and produces a self-contained, versioned deployment in `site/`:
 
 ```
