@@ -34,21 +34,48 @@
 <body>
 <h1>Circuit Simulator JavaScript Interface Documentation</h1>
 
-<p>This documentation outlines how to interact with the Circuit Simulator using JavaScript when it's embedded in an HTML page, particularly focusing on the use of an iframe to host the simulator.</p>
+<p>Circuit exposes a browser JavaScript API, <code>window.CircuitJS1</code>.
+A host application can observe a running circuit, drive inputs, and exchange signals
+with its own controls or simulations. No particular external emulator is required.</p>
 
-<h2>Overview</h2>
-<p>To use the JavaScript interface, the simulator and the controlling JavaScript page must be served from the same origin (domain).
-This is required by the same-origin policy enforced by browsers for security reasons.
-<p>
-To run the simulator on your website, get the <a href="https://www.falstad.com/circuit/offline/">offline windows version</a>,
-and put the contents of the <tt>circuitjs1/resources/app/war</tt> directory on your website.
-<p>
-You can run the CircuitJS1 simulation in an iframe.  The CircuitJS1 object provides methods to interact with the simulator.
-<p>
-<a href="https://www.falstad.com/circuit/jsinterface.html">See a running example here</a>.
-</p>
+<h2>What the API can do</h2>
+<ul>
+    <li><strong>Observe signals.</strong> Use <code>getNodeVoltage(name)</code> to read a
+        labeled node in volts. Use <code>getElements()</code> to inspect supported element
+        data such as terminal voltages and current.</li>
+    <li><strong>Drive inputs.</strong> Place an <em>External Voltage</em> element in the
+        circuit and use <code>setExtVoltage(name, volts)</code> to drive it by name.
+        A labeled node is a passive measurement point, not a voltage source.</li>
+    <li><strong>Coordinate simulation.</strong> Start or pause with <code>setSimRunning()</code>.
+        Read simulated time and step size with <code>getTime()</code> and <code>getTimeStep()</code>,
+        both in seconds. Use <code>ontimestep</code> to exchange signals at the simulation step,
+        <code>onupdate</code> to refresh a display, and <code>onanalyze</code> to respond when
+        Circuit analyzes the circuit again.</li>
+    <li><strong>Load and inspect circuits.</strong> Import or export Circuit's text format,
+        inspect supported subcircuits, or export a rendered SVG.</li>
+</ul>
+
+<h2>Exchange signals with another application</h2>
+<p>Give each measurement node and external voltage source an agreed name.
+In the simulation-step callback, read the measurements, let the external application
+update its state, and write the resulting voltages to the sources. Circuit exchanges
+volts and simulated seconds; pin mappings, digital thresholds, and external clock
+synchronization are the host application's responsibility.</p>
+<pre><code>sim.ontimestep = (sim) =&gt; {
+    const sensed = sim.getNodeVoltage("sense");
+    sim.setExtVoltage("drive", sensed &gt; 2.5 ? 5 : 0);
+};</code></pre>
+<p>This example assumes separate <code>sense</code> and <code>drive</code> points.
+The repository's <code>examples/avr8js/</code> demo uses the same interface to
+exchange signals with a simulated Arduino: ADC and digital inputs read circuit
+voltages, and digital outputs drive external voltage sources.</p>
 
 <h2>Setup</h2>
+<p>Wait for <code>oncircuitjsloaded</code> before using the API. A host page that accesses
+<code>CircuitJS1</code> directly through an embedded iframe must share the simulator's
+origin (scheme, host, and port). The API does not provide a cross-origin
+<code>postMessage</code> bridge.</p>
+
 
 <pre><code>&lt;iframe id="circuitFrame" src="circuitjs.html?startCircuit=jsinterface.txt" width="800" height="550"&gt;&lt;/iframe&gt;
 
@@ -140,7 +167,7 @@ iframe.contentWindow.oncircuitjsloaded = function() {
             <li><code>n</code> (String): The name of the labeled node.</li>
         </ul>
     </li>
-    <li><strong>Returns:</strong> The voltage at the node.</li>
+    <li><strong>Returns:</strong> The node voltage in volts. An unknown name returns <code>0</code>, so that value does not distinguish a missing label from a node at ground.</li>
     <li><strong>Example:</strong> <code>var nodeVoltage = CircuitJS1.getNodeVoltage("vsense");</code></li>
 </ul>
 
