@@ -210,6 +210,8 @@ The simulator can also interface with your javascript code.  See [public/jsinter
 
 ## Running the tests
 
+To regenerate the element registry after adding or moving a component, run `npx tsx scripts/generateRegistrations.ts`. The generator discovers components recursively and emits their static or lazy module imports; existing element names and dump identifiers must remain compatible with saved circuits.
+
 There are three kinds of tests, all run from the repository root:
 
 ```bash
