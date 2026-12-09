@@ -67,7 +67,7 @@ export async function runTestList(page: Page, base: string, list: string, steps:
 // Enumerate checked-in circuit inputs; no historical comparator database is needed.
 // The generator handles circuits without scopes and honors its exclusion list.
 export function circuitFiles(): string[] {
-    return ["public/circuits", "tests/fixtures"].flatMap(dir =>
+    return ["examples/circuits", "tests/fixtures"].flatMap(dir =>
         readdirSync(resolve(tsRoot, dir), { withFileTypes: true })
             .filter(entry => entry.isFile() && /\.txt$/i.test(entry.name) && !/readme/i.test(entry.name))
             .map(entry => resolve(tsRoot, dir, entry.name))

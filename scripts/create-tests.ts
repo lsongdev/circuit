@@ -6,7 +6,7 @@
 //
 //   npx tsx scripts/create-tests.ts [options] [circuit files...]
 //
-// With no circuit files, it scans public/circuits and tests/fixtures.
+// With no circuit files, it scans examples/circuits and tests/fixtures.
 // The tests go in tests/regression/gen/: circuits/ for the
 // example circuits, tests/ for tests, and gen/tests.txt lists them all, for
 //
@@ -47,7 +47,7 @@ function testName(file: string): string {
     const abs = resolve(file);
     if (abs.startsWith(srcDir + "/"))
         return relative(srcDir, abs);
-    if (abs.startsWith(join(tsRoot, "public/circuits") + "/"))
+    if (abs.startsWith(join(tsRoot, "examples/circuits") + "/"))
         return "circuits/" + basename(abs);
     if (abs.startsWith(resolve(tsRoot, "tests/fixtures") + "/"))
         return "tests/" + basename(abs);

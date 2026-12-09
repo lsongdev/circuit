@@ -1,4 +1,4 @@
-[The locale files for translation are here](../../public/locale).
+[The locale files for translation are here](../../src/locales).
 
 To make a new one, create a text file with lines of the form "string"="translation".  See one of the existing locale files for an example.  Use [locale_template.txt](locale_template.txt) as a template, or see [all_strings.txt](all_strings.txt) for the historical list of strings (not regenerated for the TypeScript port).
 

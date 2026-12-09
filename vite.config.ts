@@ -59,34 +59,63 @@ function serveTestDirs(): Plugin {
 // nothing in the app hardcodes this name.
 const assetsDir = 'circuitjs'
 
-// After the normal build, copies circuits/, locale/, images/, setuplist.txt,
-// and font/ (the last one nested under public/circuitjs/ already, since
-// it's referenced via hardcoded "circuitjs/font/..." hrefs in circuitjs.html
-// and about.html rather than ModuleBase-relative JS code) from public/
-// into dist/<assetsDir>/, instead of Vite's default publicDir copy to dist
-// root, so they sit alongside the JS/CSS bundle.
-function copyPublicAssets(): Plugin {
-  const tsRoot = path.dirname(fileURLToPath(import.meta.url))
-  const publicDir = path.join(tsRoot, 'public')
+// Source locations are independent of deployed URLs. Use the same manifest in
+// development and production so example circuits, catalogs and help stay accessible.
+const runtimeResources = [
+  { source: 'examples/circuits', dev: 'circuits', output: assetsDir + '/circuits', directory: true },
+  { source: 'examples/setuplist.txt', dev: 'setuplist.txt', output: assetsDir + '/setuplist.txt' },
+  { source: 'src/locales', dev: 'locale', output: assetsDir + '/locale', directory: true },
+  { source: 'src/assets/images', dev: 'images', output: assetsDir + '/images', directory: true },
+  { source: 'src/assets/font', dev: assetsDir + '/font', output: assetsDir + '/font', directory: true },
+  { source: 'docs/help/about.html', dev: assetsDir + '/about.html', output: assetsDir + '/about.html' },
+  { source: 'docs/help/doc', dev: 'doc', output: 'doc', directory: true },
+  ...['customlogic.html', 'customfunction.html', 'customtransformer.html', 'diodecalc.html', 'subcircuits.html']
+    .map(name => ({ source: 'docs/help/' + name, dev: name, output: name })),
+  { source: 'examples/jsinterface.html', dev: 'jsinterface.html', output: 'jsinterface.html' },
+  ...['iframe.html', 'manifest.json', 'icon128.png', 'icon512.png', 'icon1024.png']
+    .map(name => ({ source: 'public/' + name, dev: name, output: name })),
+] as { source: string; dev: string; output: string; directory?: boolean }[]
+
+function runtimeAssets(): Plugin {
+  const root = path.dirname(fileURLToPath(import.meta.url))
+  const mime: Record<string, string> = {
+    '.txt': 'text/plain; charset=utf-8', '.html': 'text/html; charset=utf-8',
+    '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
+    '.png': 'image/png', '.svg': 'image/svg+xml', '.woff': 'font/woff',
+    '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.eot': 'application/vnd.ms-fontobject',
+    '.json': 'application/json',
+  }
   return {
-    name: 'copy-public-assets',
-    apply: 'build',
+    name: 'runtime-assets',
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        if (!req.url || (req.method !== 'GET' && req.method !== 'HEAD')) return next()
+        let url: string
+        try { url = decodeURIComponent(req.url.split('?')[0]!).replace(/^\//, '') }
+        catch { return next() }
+        const resource = runtimeResources.find(r => r.directory ? url.startsWith(r.dev + '/') : url === r.dev)
+        if (!resource) return next()
+        const source = path.resolve(root, resource.source)
+        const file = resource.directory ? path.resolve(source, url.slice(resource.dev.length + 1)) : source
+        if (resource.directory && !file.startsWith(source + path.sep)) return next()
+        fs.stat(file, (err, stat) => {
+          if (err || !stat.isFile()) return next()
+          res.setHeader('Content-Type', mime[path.extname(file)] || 'application/octet-stream')
+          res.setHeader('Cache-Control', 'no-store')
+          if (req.method === 'HEAD') return res.end()
+          const stream = fs.createReadStream(file)
+          stream.on('error', () => res.destroy())
+          stream.pipe(res)
+        })
+      })
+    },
     closeBundle() {
-      const nested = path.join(tsRoot, 'dist', assetsDir)
-      for (const name of ['circuits', 'locale', 'images']) {
-        fs.cpSync(path.join(publicDir, name), path.join(nested, name), { recursive: true })
-      }
-      fs.cpSync(path.join(publicDir, 'circuitjs', 'font'), path.join(nested, 'font'), { recursive: true })
-      fs.cpSync(path.join(publicDir, 'setuplist.txt'), path.join(nested, 'setuplist.txt'))
-      // Help pages linked from edit dialogs by relative URL (e.g.
-      // "customlogic.html"), so they sit next to circuitjs.html.
-      const pages = ['iframe.html', 'jsinterface.html', 'circuitjs/about.html',
-        'customlogic.html', 'customfunction.html', 'customtransformer.html',
-        'diodecalc.html', 'subcircuits.html',
-        'doc/subcircuit-pins1.png', 'doc/subcircuit-pins2.png',
-        'manifest.json', 'icon128.png', 'icon512.png', 'icon1024.png']
-      for (const page of pages) {
-        fs.cpSync(path.join(publicDir, page), path.join(tsRoot, 'dist', page))
+      if (!fs.existsSync(path.join(root, 'dist', 'index.html'))) return
+      const tsRoot = root
+      for (const resource of runtimeResources) {
+        const target = path.join(root, 'dist', resource.output)
+        fs.mkdirSync(path.dirname(target), { recursive: true })
+        fs.cpSync(path.join(root, resource.source), target, { recursive: !!resource.directory })
       }
       // Preserve historical shared links; index.html is the canonical app entry.
       const dist = path.join(tsRoot, 'dist')
@@ -140,7 +169,7 @@ function startupChunk(): CodeSplittingNameFunction {
 
 export default defineConfig({
   base: './',
-  plugins: [serveCompatibilityEntry(), serveTestDirs(), copyPublicAssets()],
+  plugins: [serveCompatibilityEntry(), serveTestDirs(), runtimeAssets()],
   server: {
     port: 5173,
     host: true,

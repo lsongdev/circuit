@@ -5,7 +5,7 @@
 //
 //   circuits/nandff.txt  scopes=10+11,12  speed=16  clicks=8@1e-3,9@2.5e-3
 //
-// The name is the test's: circuits/ for public/circuits, tests/ for tests/fixtures.  scopes= is a
+// The name is the test's: circuits/ for examples/circuits, tests/ for tests/fixtures.  scopes= is a
 // comma-separated list of scopes, each a +-separated list of the element numbers to plot in
 // it (an element's voltage, or V(ce) for a transistor; en:i for its current, en:p its power).  speed= is
 // the scopes' speed (time steps per pixel; the circuit's own, if it adds none).
@@ -32,7 +32,7 @@ const srcDir = join(autoTestsDir, "src");
 // the circuit a test name is of
 function circuitFile(name: string): string {
     const [dir, file] = name.split("/");
-    return dir === "circuits" ? join(tsRoot, "public/circuits", file) : resolve(tsRoot, "tests/fixtures", file);
+    return dir === "circuits" ? join(tsRoot, "examples/circuits", file) : resolve(tsRoot, "tests/fixtures", file);
 }
 
 interface Spec { name: string; scopes: string[][]; speed?: number; steps?: number; fill?: boolean; noReset?: boolean; clicks: { en: number, t?: number }[]; probes: string[]; }

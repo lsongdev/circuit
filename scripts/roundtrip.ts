@@ -7,7 +7,7 @@
 //
 //   npx tsx scripts/roundtrip.ts [options] [circuit files...]
 //
-// With no circuit files, it checks public/circuits and tests/fixtures.
+// With no circuit files, it checks examples/circuits and tests/fixtures.
 // Options:
 //   --steps=N        time steps to run each for (5000)
 //   --max-seconds=N  time to spend running each at most (20)
