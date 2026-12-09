@@ -2,6 +2,15 @@
 <html>
 <head>
   <meta charset="UTF-8">
+  <script>
+    // Old shared links still load this page, but use the canonical entry URL.
+    if (location.pathname.endsWith('/circuitjs.html')) {
+      const entry = new URL('index.html', location.href);
+      entry.search = location.search;
+      entry.hash = location.hash;
+      history.replaceState(history.state, '', entry.href);
+    }
+  </script>
   <title>CircuitJS</title>
   <link rel="manifest" href="./manifest.json">
   <meta name="application-name" content="CircuitJS1">

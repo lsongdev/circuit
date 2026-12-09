@@ -11,4 +11,4 @@ rm -rf site
 mkdir site
 cp -r "$DIR/dist/." site
 
-echo "=== Done: site/ (entry: site/circuitjs.html) ==="
+echo "=== Done: site/ (entry: site/index.html) ==="

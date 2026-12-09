@@ -1,5 +1,6 @@
 import { configDefaults, defineConfig, type Plugin } from 'vitest/config'
 import fs from 'node:fs'
+import { createHash } from 'node:crypto'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { IncomingMessage, ServerResponse } from 'node:http'
@@ -87,8 +88,25 @@ function copyPublicAssets(): Plugin {
       for (const page of pages) {
         fs.cpSync(path.join(publicDir, page), path.join(tsRoot, 'dist', page))
       }
-      // Preserve the historical URL for shared circuits and the desktop wrapper.
-      fs.copyFileSync(path.join(tsRoot, 'dist/index.html'), path.join(tsRoot, 'dist/circuitjs.html'))
+      // Preserve historical shared links; index.html is the canonical app entry.
+      const dist = path.join(tsRoot, 'dist')
+      fs.copyFileSync(path.join(dist, 'index.html'), path.join(dist, 'circuitjs.html'))
+      // Generate the service worker for normal Pages deployments too.
+      const walk = (dir: string): string[] => fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
+        const file = path.join(dir, entry.name)
+        return entry.isDirectory() ? walk(file) : entry.isFile() && !entry.name.startsWith('.') && !entry.name.endsWith('.py') ? [file] : []
+      })
+      const files = walk(dist).sort()
+      const hash = createHash('sha256')
+      for (const file of files) hash.update(path.relative(dist, file)).update(fs.readFileSync(file))
+      const template = fs.readFileSync(path.join(tsRoot, 'scripts/service-worker.template.js'), 'utf8')
+      hash.update(template)
+      const names = files.map(file => path.relative(dist, file).split(path.sep).join('/'))
+      const entryHtml = fs.readFileSync(path.join(dist, 'index.html'), 'utf8')
+      const entryAssets = [...entryHtml.matchAll(/(?:src|href)="(?:\.\/)?(circuitjs\/[^"?#]+)"/g)].map(match => match[1])
+      const shell = [...new Set(['index.html', 'manifest.json', 'circuitjs/setuplist.txt', ...entryAssets])]
+      const lines = (entries: string[]) => entries.map(name => `  ${JSON.stringify(name)},`).join('\n')
+      fs.writeFileSync(path.join(dist, 'service-worker.js'), template.replace('VERSION_PLACEHOLDER', hash.digest('hex').slice(0, 16)).replace('SHELL_FILES_GO_HERE', lines(shell)).replace('FILE_LIST_GOES_HERE', lines(names)))
     }
   }
 }

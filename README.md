@@ -30,6 +30,8 @@ Thanks to: Edward Calver for 15 new components and other improvements; Rodrigo H
 | `examples/` | Optional integration examples |
 | `platforms/` | Electron and native C++ desktop implementations |
 
+The main entry point is [index.html](https://lsong.org/circuit/index.html), also served at the directory URL. Historical `circuitjs.html` links remain compatible, including their query parameters and fragments.
+
 ## Building the web application
 
 The web application is written in TypeScript and built with [Vite](https://vitejs.dev/). You'll need [Node.js](https://nodejs.org/) (which includes npm) — no Java, GWT, or Eclipse required.
@@ -41,7 +43,7 @@ npm install
 npm run dev
 ```
 
-This starts a local dev server with live reload at `http://localhost:5173/circuitjs.html` — edit any `.ts` file and your browser updates automatically.
+This starts a local dev server with live reload at `http://localhost:5173/index.html` — edit any `.ts` file and your browser updates automatically.
 
 ### Building for production
 
@@ -81,7 +83,7 @@ The included `scripts/test.sh` script builds the app and starts a local server i
 ./scripts/test.sh 9000     # use a custom port
 ```
 
-This opens `http://localhost:8000/circuitjs.html` in your browser automatically (macOS). Requires Python 3 for the HTTP server.
+This opens `http://localhost:8000/index.html` in your browser automatically (macOS). Requires Python 3 for the HTTP server.
 
 ## Deployment of the web application
 
@@ -107,7 +109,7 @@ Copy everything under `site/` to your web server. Running `./scripts/dist.sh` ag
 * The optional file "shortrelay.php" (found in `examples/`, not produced by the build) is a server-side script to act as a relay to a URL shortening service to avoid cross-origin problems with a purely client solution. Copy it alongside `circuitjsNUM.html` if you want the "Create short URL" feature; otherwise it's simply unused. You may want to customize it for your site.
 * If you wish to enable dropbox loading and saving, a dropbox API app-key is needed. This should be added as a script tag in `index.html` before building. If this is not included the relevant features will be disabled.
 
-For a quick unversioned build (used for local testing and the Electron/offline app below), use `./scripts/dist-offline.sh` instead, which produces the same `site/` layout without the version-numbered rename — the entry point stays `site/circuitjs.html`.
+For a quick unversioned build (used for local testing and the Electron/offline app below), use `./scripts/dist-offline.sh` instead, which produces the same `site/` layout without the version-numbered rename — the entry point stays `site/index.html`.
 
 ## Docker/podman containers
 
@@ -127,7 +129,7 @@ podman build -f scripts/docker/production.Containerfile -t circuitjs1:latest
 podman run --name=circuitjs1 --rm -d -p 8000:8000 circuitjs1:latest
 ```
 
-CircuitJS1 should be accessable at: http://localhost:8000/circuitjs.html
+CircuitJS1 should be accessable at: http://localhost:8000/index.html
 
 
 ### Development using docker containers
@@ -146,7 +148,7 @@ podman build -f scripts/docker/development.Containerfile -t circuitjs1-dev:lates
 podman run --rm -it -p 127.0.0.1:5173:5173/tcp circuitjs1-dev:latest
 ```
 
-CircuitJS1 should be accessable at: http://localhost:5173/circuitjs.html
+CircuitJS1 should be accessable at: http://localhost:5173/index.html
 
 If you need to modify the files while the container is running (using Vite's live reload):
 
@@ -165,26 +167,26 @@ If you want to embed the application in another page then use an iframe with the
 
 You can add query parameters to link to change the applications startup behaviour. The following are supported:
 ```
-.../circuitjs.html?cct=<string> // Load the circuit from the URL (like the # in the Java version)
-.../circuitjs.html?ctz=<string> // Load the circuit from compressed data in the URL
-.../circuitjs.html?startCircuit=<filename> // Loads the circuit named "filename" from the "Circuits" directory
-.../circuitjs.html?startCircuitLink=<URL> // Loads the circuit from the specified URL. CURRENTLY THE URL MUST BE A DROPBOX SHARED FILE OR ANOTHER URL THAT SUPPORTS CORS ACCESS FROM THE CLIENT
-.../circuitjs.html?euroResistors=true // Set to true to force "Euro" style resistors. If not specified the resistor style will be based on the user's browser's language preferences
-.../circuitjs.html?IECGates=true // Set to true to force IEC logic gates. If not specified the gate style will be based on the user's browser's language preferences
-.../circuitjs.html?usResistors=true // Set to true to force "US" style resistors. If not specified the resistor style will be based on the user's browser's language preferences
-.../circuitjs.html?whiteBackground=<true|false>
-.../circuitjs.html?conventionalCurrent=<true|false>
-.../circuitjs.html?running=<true|false> // Start the app without the simulation running, default true
-.../circuitjs.html?hideSidebar=<true|false> // Hide the sidebar, default false
-.../circuitjs.html?hideMenu=<true|false> // Hide the menu, default false
-.../circuitjs.html?editable=<true|false> // Allow circuit editing, default true
-.../circuitjs.html?positiveColor=%2300ff00 // change positive voltage color (rrggbb)
-.../circuitjs.html?negativeColor=%23ff0000 // change negative voltage color
-.../circuitjs.html?selectColor=%2300ffff // change selection color
-.../circuitjs.html?currentColor=%23ffff00 // change current color
-.../circuitjs.html?mouseWheelEdit=<true|false> // allow changing of values by mouse wheel
-.../circuitjs.html?mouseMode=<item> // set the initial mouse mode.  can also initially perform other UI actions, such as opening the 'about' menu, running 'importfromlocalfile', etc.
-.../circuitjs.html?hideInfoBox=<true|false>
+.../index.html?cct=<string> // Load the circuit from the URL (like the # in the Java version)
+.../index.html?ctz=<string> // Load the circuit from compressed data in the URL
+.../index.html?startCircuit=<filename> // Loads the circuit named "filename" from the "Circuits" directory
+.../index.html?startCircuitLink=<URL> // Loads the circuit from the specified URL. CURRENTLY THE URL MUST BE A DROPBOX SHARED FILE OR ANOTHER URL THAT SUPPORTS CORS ACCESS FROM THE CLIENT
+.../index.html?euroResistors=true // Set to true to force "Euro" style resistors. If not specified the resistor style will be based on the user's browser's language preferences
+.../index.html?IECGates=true // Set to true to force IEC logic gates. If not specified the gate style will be based on the user's browser's language preferences
+.../index.html?usResistors=true // Set to true to force "US" style resistors. If not specified the resistor style will be based on the user's browser's language preferences
+.../index.html?whiteBackground=<true|false>
+.../index.html?conventionalCurrent=<true|false>
+.../index.html?running=<true|false> // Start the app without the simulation running, default true
+.../index.html?hideSidebar=<true|false> // Hide the sidebar, default false
+.../index.html?hideMenu=<true|false> // Hide the menu, default false
+.../index.html?editable=<true|false> // Allow circuit editing, default true
+.../index.html?positiveColor=%2300ff00 // change positive voltage color (rrggbb)
+.../index.html?negativeColor=%23ff0000 // change negative voltage color
+.../index.html?selectColor=%2300ffff // change selection color
+.../index.html?currentColor=%23ffff00 // change current color
+.../index.html?mouseWheelEdit=<true|false> // allow changing of values by mouse wheel
+.../index.html?mouseMode=<item> // set the initial mouse mode.  can also initially perform other UI actions, such as opening the 'about' menu, running 'importfromlocalfile', etc.
+.../index.html?hideInfoBox=<true|false>
 ```
 The simulator can also interface with your javascript code.  See [public/jsinterface.html](http://www.falstad.com/circuit/jsinterface.html) for an example.
 
@@ -231,7 +233,7 @@ of the dev server. Failed tests get a screenshot (the path is printed). The scri
 with status 1 if any test fails.
 
 You can also run a test in the app itself: open
-`http://localhost:5173/circuitjs.html?test=gen/tests/fuse.txt` (or
+`http://localhost:5173/index.html?test=gen/tests/fuse.txt` (or
 `?testlist=tests.txt` for all of them) with the dev server running.
 
 ### Making regression tests
@@ -285,7 +287,7 @@ To build the Electron application:
 * Build the application by running `./scripts/dist-offline.sh` from the repository root. This produces the compiled app in `site/`.
 * Download and unpack a [pre-built Electron binary directory](https://github.com/electron/electron/releases) version 9.3.2 for the target platform.
 * Copy the `platforms/electron/` directory (renamed to `app`) from this repository to the location specified [here](https://electronjs.org/docs/tutorial/application-distribution) in the Electron binary directory structure.
-* Copy the "site" directory produced above, containing the compiled CircuitJS1 application, in to the "app" directory of the Electron binary directory structure, renaming it to "war" (`platforms/electron/main.js` loads `war/circuitjs.html`).
+* Copy the "site" directory produced above, containing the compiled CircuitJS1 application, in to the "app" directory of the Electron binary directory structure, renaming it to "war" (`platforms/electron/main.js` loads `war/index.html`).
 * Run the "Electron" executable file. It should automatically load CircuitJS1.
 
 `scripts/test-app-mac.sh` automates all of the above for the macOS arm64 `.app` bundle under `offline/mac-arm-dmg/`.

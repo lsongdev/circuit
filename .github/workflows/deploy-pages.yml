@@ -32,6 +32,14 @@ jobs:
       - name: Build site
         run: npm run build
 
+      - name: Install browser for entry smoke test
+        run: npx playwright install --with-deps chrome
+
+      - name: Verify production entry points
+        run: npm run test:ui -- entry.spec.ts
+        env:
+          CIRCUIT_TEST_DIST: '1'
+
       - name: Setup Pages
         uses: actions/configure-pages@v5
 

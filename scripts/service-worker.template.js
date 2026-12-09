@@ -3,12 +3,14 @@
 // version gets its own cache name and file lists (old versions' caches are
 // cleaned up in the 'activate' handler below).
 
-const CACHE_NAME = 'circuitjs-cache-VERSION_PLACEHOLDER';
+const CACHE_PREFIX = 'circuitjs-cache-' + self.registration.scope + '-';
+const CACHE_NAME = CACHE_PREFIX + 'VERSION_PLACEHOLDER';
 
 // The app shell: the entry page, the JS/CSS it loads up front, the icon font
 // and setuplist.txt.  The browser has just downloaded all of these to show
 // the page, so precaching them on install costs almost no network.
 const shellFiles = [
+  'index.html',
   'circuitjs.html',
 SHELL_FILES_GO_HERE
 ];
@@ -17,6 +19,7 @@ SHELL_FILES_GO_HERE
 // the 'message' handler), which happens when it's running as an installed
 // app.  Otherwise files are cached by the fetch handler as they're used.
 const allFiles = [
+  'index.html',
   'circuitjs.html',
   'iframe.html',
   'jsinterface.html',
@@ -73,6 +76,21 @@ self.addEventListener('message', event => {
 });
 
 self.addEventListener('fetch', (event) => {
+    const requestUrl = new URL(event.request.url);
+    const scope = new URL(self.registration.scope);
+    if (event.request.method !== 'GET' || requestUrl.origin !== scope.origin || !requestUrl.pathname.startsWith(scope.pathname))
+        return;
+    // Always prefer the current app entry online; offline use the cached app shell.
+    if (event.request.mode === 'navigate' &&
+        [scope.pathname, scope.pathname + 'index.html', scope.pathname + 'circuitjs.html'].includes(requestUrl.pathname)) {
+        event.respondWith(fetch(event.request).then(response => {
+            if (!response.ok) throw new Error('Entry unavailable');
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then(cache => cache.put('index.html', copy));
+            return response;
+        }).catch(() => caches.open(CACHE_NAME).then(cache => cache.match('index.html'))));
+        return;
+    }
     // Normalize the request URL by stripping the ?startCircuit parameter
     let req = event.request;
     const url = new URL(req.url);
@@ -89,11 +107,11 @@ self.addEventListener('fetch', (event) => {
                     redirect: request.redirect,
                     referrer: request.referrer,
                     integrity: request.integrity,
-                    cache: request.caches });
+                    cache: request.cache });
     }
 
     event.respondWith(
-        caches.match(req).then((cachedResponse) => {
+        caches.open(CACHE_NAME).then(cache => cache.match(req)).then((cachedResponse) => {
             if (cachedResponse) {
                 // If the resource is already cached, return it
                 return cachedResponse;
@@ -125,7 +143,7 @@ self.addEventListener('activate', (event) => {
         caches.keys().then((cacheNames) => {
             return Promise.all(
                 cacheNames.map((cacheName) => {
-                    if (!cacheWhitelist.includes(cacheName)) {
+                    if (cacheName.startsWith(CACHE_PREFIX) && !cacheWhitelist.includes(cacheName)) {
                         return caches.delete(cacheName);  // Delete old caches that aren't in whitelist
                     }
                 })

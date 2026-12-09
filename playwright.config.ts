@@ -35,8 +35,10 @@ export default defineConfig({
         toHaveScreenshot: { maxDiffPixelRatio: 0.002 },
     },
     webServer: {
-        command: `npx vite --port ${port} --strictPort --open false`,
-        url: `http://localhost:${port}/circuitjs.html`,
+        command: process.env.CIRCUIT_TEST_DIST
+            ? `npx vite preview --port ${port} --strictPort --open false`
+            : `npx vite --port ${port} --strictPort --open false`,
+        url: `http://localhost:${port}/index.html`,
         reuseExistingServer: true,
     },
 });

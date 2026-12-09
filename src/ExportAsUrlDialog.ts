@@ -51,12 +51,13 @@ export class ExportAsUrlDialog extends Dialog {
         super();
         this.closeOnEnter = false;
 
-        const start = window.location.href.split("?");
-        if (CirSim.isElectron())
-            start[0] = "https://www.falstad.com/circuit/circuitjs.html";
+        const entry = CirSim.isElectron()
+            ? new URL("https://lsong.org/circuit/index.html")
+            : new URL("index.html", window.location.href);
         const compressed = (window as any).LZString.compressToEncodedURIComponent(dump);
         const query = "?ctz=" + compressed;
-        const url = start[0] + query;
+        entry.search = query;
+        const url = entry.href;
         const requrl = encodeURIComponent(query);
 
         this.dialogEl.innerHTML = "";
