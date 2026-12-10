@@ -42,9 +42,7 @@ export class AboutBox extends Dialog {
         about.className = "dialogBody";
         about.querySelector(".ver")!.textContent = version;
 
-        const aboutURL = import.meta.env.DEV
-            ? new URL("circuitjs/about.html", moduleBaseURL)
-            : new URL("about.html", moduleBaseURL);
+        const aboutURL = new URL("about.html", moduleBaseURL);
         for (const link of about.querySelectorAll<HTMLAnchorElement>("a[href]")) {
             link.href = new URL(link.getAttribute("href")!, aboutURL).href;
             link.target = "_blank";

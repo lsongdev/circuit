@@ -8,10 +8,10 @@ const aboutModule = 'virtual:circuit-about'
 
 type Resource = { source: string; output: string; directory?: boolean }
 
-export function documentation(root: string, assetsDir: string, resources: Resource[]): Plugin {
+export function documentation(root: string, resources: Resource[]): Plugin {
   const markdown = new MarkdownIt({ html: true })
   const aliases = new Map<string, string>([
-    [assetsDir + '/about.html', aboutSource],
+    ['about.html', aboutSource],
     ...['customfunction', 'customlogic', 'customtransformer', 'diodecalc', 'subcircuits']
       .map(name => [name + '.html', 'docs/help/' + name + '.md'] as const),
     ...['crystal', 'mosfet-beta', 'opampreal']
@@ -72,7 +72,7 @@ export function documentation(root: string, assetsDir: string, resources: Resour
     load(id) {
       if (id !== '\0' + aboutModule) return
       this.addWatchFile(path.join(root, aboutSource))
-      const body = render(aboutSource, assetsDir + '/about.html').replace(/^<h1>.*?<\/h1>\n/, '')
+      const body = render(aboutSource, 'about.html').replace(/^<h1>.*?<\/h1>\n/, '')
       return 'export default ' + JSON.stringify(body)
     },
     configureServer(server) {

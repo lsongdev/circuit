@@ -51,23 +51,15 @@ function serveTestDirs(): Plugin {
   }
 }
 
-// Assets directory name, relative to build.outDir. The compiled JS/CSS bundle
-// and the circuits/, locale/, and images/ resources all land here together
-// (mirroring GWT's per-module output directory, e.g. war/circuitjs1/) so that
-// ModuleBase.ts's runtime lookup of its own script URL finds them as
-// siblings. This directory can be freely renamed at deploy time (e.g. to a
-// per-version name like circuitjs81/) without touching any code, since
-// nothing in the app hardcodes this name.
-const assetsDir = 'circuitjs'
-
+// Keep bundles and runtime resources relative to the app entry, including on Pages.
 // Source locations are independent of deployed URLs. Use the same manifest in
 // development and production so example circuits, catalogs and help stay accessible.
 const runtimeResources = [
-  { source: 'examples/circuits', dev: 'circuits', output: assetsDir + '/circuits', directory: true },
-  { source: 'examples/setuplist.txt', dev: 'setuplist.txt', output: assetsDir + '/setuplist.txt' },
-  { source: 'src/locales', dev: 'locale', output: assetsDir + '/locale', directory: true },
-  { source: 'src/assets/images', dev: 'images', output: assetsDir + '/images', directory: true },
-  { source: 'src/assets/font', dev: assetsDir + '/font', output: assetsDir + '/font', directory: true },
+  { source: 'examples/circuits', dev: 'circuits', output: 'circuits', directory: true },
+  { source: 'examples/setuplist.txt', dev: 'setuplist.txt', output: 'setuplist.txt' },
+  { source: 'src/locales', dev: 'locale', output: 'locale', directory: true },
+  { source: 'src/assets/images', dev: 'images', output: 'images', directory: true },
+  { source: 'src/assets/font', dev: 'font', output: 'font', directory: true },
   { source: 'docs/help/doc', dev: 'doc', output: 'doc', directory: true },
   { source: 'examples/jsinterface.html', dev: 'jsinterface.html', output: 'jsinterface.html' },
   ...['iframe.html', 'manifest.json', 'icon128.png', 'icon512.png', 'icon1024.png', 'apple-touch-icon.png']
@@ -130,8 +122,16 @@ function runtimeAssets(): Plugin {
       hash.update(template)
       const names = files.map(file => path.relative(dist, file).split(path.sep).join('/'))
       const entryHtml = fs.readFileSync(path.join(dist, 'index.html'), 'utf8')
-      const entryAssets = [...entryHtml.matchAll(/(?:src|href)="(?:\.\/)?(circuitjs\/[^"?#]+)"/g)].map(match => match[1])
-      const shell = [...new Set(['index.html', 'manifest.json', 'circuitjs/setuplist.txt', ...entryAssets])]
+      const emitted = new Set(names)
+      const entryAssets = [...entryHtml.matchAll(/(?:src|href)="(?:\.\/)?([^"?#]+)"/g)]
+        .map(match => match[1]!)
+        .filter(name => emitted.has(name))
+      const fontCss = fs.readFileSync(path.join(dist, 'font', 'fontello.css'), 'utf8')
+      const fontUrl = fontCss.match(/fontello\.woff2(?:\?[^'")]+)?/)?.[0]
+      const shell = [...new Set([
+        'index.html', 'manifest.json', 'setuplist.txt', ...entryAssets,
+        ...(fontUrl ? ['font/' + fontUrl] : []),
+      ])]
       const lines = (entries: string[]) => entries.map(name => `  ${JSON.stringify(name)},`).join('\n')
       fs.writeFileSync(path.join(dist, 'service-worker.js'), template.replace('VERSION_PLACEHOLDER', hash.digest('hex').slice(0, 16)).replace('SHELL_FILES_GO_HERE', lines(shell)).replace('FILE_LIST_GOES_HERE', lines(names)))
     }
@@ -170,7 +170,7 @@ export default defineConfig({
   plugins: [
     serveCompatibilityEntry(),
     serveTestDirs(),
-    documentation(path.dirname(fileURLToPath(import.meta.url)), assetsDir, runtimeResources),
+    documentation(path.dirname(fileURLToPath(import.meta.url)), runtimeResources),
     runtimeAssets(),
   ],
   server: {
@@ -179,7 +179,7 @@ export default defineConfig({
     open: true
   },
   build: {
-    assetsDir,
+    assetsDir: '',
     copyPublicDir: false,
     rolldownOptions: {
       // index.html is the only page with app code. The other static

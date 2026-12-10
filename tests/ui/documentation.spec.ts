@@ -19,9 +19,9 @@ test("documentation opens from its index and loads linked images and circuits", 
     expect(circuit.searchParams.get("cct")).toContain("d 304 128 368 192");
 });
 
-test("legacy help URLs serve rendered documentation", async ({ request }) => {
+test("help URLs serve rendered documentation", async ({ request }) => {
     for (const [url, heading] of [
-        ["circuitjs/about.html", "About Circuit Simulator"],
+        ["about.html", "About Circuit Simulator"],
         ["customfunction.html", "Controlled Source Output Function"],
         ["customlogic.html", "Custom Logic"],
         ["customtransformer.html", "Custom Transformer"],
