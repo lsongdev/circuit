@@ -395,7 +395,7 @@ export class UIManager {
         // build main layout container
         this.layoutPanel = document.createElement('div');
         this.layoutPanel.className = 'layoutPanel';
-        this.layoutPanel.style.cssText = 'position:absolute;inset:0;overflow:hidden;';
+        this.layoutPanel.style.cssText = 'position:absolute;inset:0 0 var(--app-bottom-inset, 0px);overflow:hidden;';
 
         this.app.ui = this;
         this.app.menus = this.menus = new Menus(this.app);
@@ -715,9 +715,16 @@ export class UIManager {
 
     // ---- Canvas/Layout ----
 
+    private layoutViewportHeight(): number {
+        // In the iOS standalone window the layout ends above the Home indicator.
+        return document.documentElement.classList.contains("ios-standalone") && this.layoutPanel.isConnected
+            ? this.layoutPanel.clientHeight
+            : window.innerHeight;
+    }
+
     checkCanvasSize(): void {
         let expectedWidth  = window.innerWidth;
-        let expectedHeight = window.innerHeight;
+        let expectedHeight = this.layoutViewportHeight();
         expectedHeight -= (this.hideMenu ? 0 : UIManager.MENUBARHEIGHT);
         if (this.isToolbarVisible())
             expectedHeight -= UIManager.TOOLBARHEIGHT;
@@ -730,7 +737,7 @@ export class UIManager {
 
     setCanvasSize(): void {
         let width  = window.innerWidth;
-        let height = window.innerHeight;
+        let height = this.layoutViewportHeight();
         height -= (this.hideMenu ? 0 : UIManager.MENUBARHEIGHT);
 
         if (this.isToolbarVisible())
@@ -1298,6 +1305,15 @@ export class UIManager {
             h = 30;
         const printable = this.menus.printableCheckItem.getState();
         const scopeBackground = printable ? "#eee" : "#111";
+        const root = document.documentElement;
+        if (root.classList.contains("ios-standalone")) {
+            // Continue the visible bottom surface through the Home-indicator area.
+            const bottom = compactStatus || (leftX === 0 && (h > 0 ||
+                (this.app.stopMessage == null && this.app.scopeManager.scopeCount > 0)))
+                ? scopeBackground : (printable ? "#fff" : "#000");
+            if (root.style.getPropertyValue("--app-bottom-background") !== bottom)
+                root.style.setProperty("--app-bottom-background", bottom);
+        }
         if (compactStatus) {
             this.scopeStatus.style.setProperty('--scope-status-bg', scopeBackground);
             this.scopeStatus.classList.toggle('scopeStatusPrintable', printable);

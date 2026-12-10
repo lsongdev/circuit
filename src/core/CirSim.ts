@@ -209,12 +209,6 @@ export class CirSim {
         const { SimulationManager, UIManager, ImageExporter, CommandManager, CircuitLoader,
                 registerElements, registerLastElements } = m;
 
-        // set viewport meta for CSS media queries
-        const meta = document.createElement('meta');
-        meta.name = 'viewport';
-        meta.content = 'width=device-width';
-        document.head.appendChild(meta);
-
         let running = true;
 
         this.sim = new SimulationManager(createSimulationHost(this, Locale.LS));

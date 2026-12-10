@@ -70,7 +70,7 @@ const runtimeResources = [
   { source: 'src/assets/font', dev: assetsDir + '/font', output: assetsDir + '/font', directory: true },
   { source: 'docs/help/doc', dev: 'doc', output: 'doc', directory: true },
   { source: 'examples/jsinterface.html', dev: 'jsinterface.html', output: 'jsinterface.html' },
-  ...['iframe.html', 'manifest.json', 'icon128.png', 'icon512.png', 'icon1024.png']
+  ...['iframe.html', 'manifest.json', 'icon128.png', 'icon512.png', 'icon1024.png', 'apple-touch-icon.png']
     .map(name => ({ source: 'public/' + name, dev: name, output: name })),
 ] as { source: string; dev: string; output: string; directory?: boolean }[]
 

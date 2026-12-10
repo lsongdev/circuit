@@ -715,6 +715,13 @@ td.gwt-MenuItem.open > .menuDropdown {
 .statusbar-fix {
     display: none;
 }
+html.ios-standalone {
+    --app-bottom-inset: env(safe-area-inset-bottom, 0px);
+    background: var(--app-bottom-background, #000);
+}
+html.ios-standalone body {
+    background: var(--app-bottom-background, #000);
+}
 html.ios-standalone .statusbar-fix {
     display: block;
     position: fixed;

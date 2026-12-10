@@ -2,6 +2,7 @@
 <html>
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <script>
     // Old shared links still load this page, but use the canonical entry URL.
     if (location.pathname.endsWith('/circuitjs.html')) {
@@ -13,15 +14,19 @@
   </script>
   <title>CircuitJS</title>
   <link rel="manifest" href="./manifest.json">
-  <meta name="application-name" content="CircuitJS1">
-  <meta name="apple-mobile-web-app-title" content="CircuitJS1">
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
+  <meta name="application-name" content="Circuit">
+  <meta name="apple-mobile-web-app-title" content="Circuit">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <script>
     // iOS home-screen app: see .statusbar-fix in style.css. navigator.standalone rather than
     // (display-mode: standalone), which needs a manifest and the dev servers have none
-    if (navigator.standalone) document.documentElement.classList.add('ios-standalone');
+    if (navigator.standalone) {
+      document.documentElement.classList.add('ios-standalone');
+      document.querySelector('meta[name=viewport]').content += ', viewport-fit=cover';
+    }
   </script>
   <link rel="stylesheet" href="/src/style.css">
   <link rel="stylesheet" href="circuitjs/font/fontello.css">
